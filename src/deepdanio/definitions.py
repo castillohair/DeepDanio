@@ -59,10 +59,16 @@ DEEPDANIO_MODEL_PATHS = {
 
 # Model predictions
 ###################
-# Ensemble predictions on all peaks, with datasets 'peak_id' and 'pred'
-# (n_peaks, n_cell_states)
+# Predictions with datasets 'id' and 'pred' (n_seqs, n_cell_states): ensemble
+# predictions on all peaks, and predictions of each split model on the peaks
+# and negative regions of its validation and test chromosomes
 PREDICTIONS_DIR = DATA_DIR / 'predictions'
 ENSEMBLE_PREDICTIONS_PATH = PREDICTIONS_DIR / 'ensemble_predictions.h5'
+HELD_OUT_PREDICTIONS_PATHS = {
+    (split, subset): PREDICTIONS_DIR / f'split_{split}_{subset}.h5'
+    for split in DEEPDANIO_SPLITS
+    for subset in ['val', 'test']
+}
 
 # Model interpretation
 ######################

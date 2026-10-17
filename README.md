@@ -75,7 +75,7 @@ See the [`models`](./models/) folder's [README](./models/README.md) for more inf
 
 ### Evaluating model performance
 
-Run `analysis/model_performance/predict.py` to predict the validation and test chromosomes of each split with its corresponding model, then follow [`analysis/model_performance/analysis.ipynb`](./analysis/model_performance/analysis.ipynb) to calculate performance metrics per cell state and per peak.
+Predict the validation and test chromosomes of each split with its corresponding model as described in [`analysis/predictions`](./analysis/predictions/README.md), then follow [`analysis/model_performance/analysis.ipynb`](./analysis/model_performance/analysis.ipynb) to calculate performance metrics per cell state and per peak.
 
 ### Exploring contribution scores
 

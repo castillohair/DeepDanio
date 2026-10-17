@@ -13,7 +13,7 @@ Computing all contributions takes about 1,000 GPU-hours. We therefore provide th
 
 `download_results.py` downloads the following files:
 
-- `data/predictions/ensemble_predictions.h5` (180 MB): ensemble predictions of all peaks, with datasets `peak_id` and `pred` with shape (444,653, 95). Only needed to rerun peak selection without a GPU.
+- `data/predictions/ensemble_predictions.h5` (180 MB): ensemble predictions of all peaks, with datasets `id` and `pred` with shape (444,653, 95). Needed to rerun peak selection, and can be regenerated as described in [`analysis/predictions`](../predictions/README.md).
 - `data/contributions/selected_peaks.tsv`: the selected peaks of each cell state, with columns `cell_state`, `peak_id`, `rank` (0-based), `specificity`, and `mse`. A peak can be selected in several cell states.
 - `data/contributions/contributions.h5` (26 GB): actual contributions, i.e. contributions of the bases present in each sequence. Datasets are `peak_id`, `cell_state`, and `contributions` with shape (162,262, 95, 500). Peaks are stored one per chunk, so that single peaks can be read quickly.
 - Into `data/motifs/`, motifs, seqlets, motif clusters, and cluster names (110 MB):
@@ -36,7 +36,7 @@ See [`examples/contributions.ipynb`](../../examples/contributions.ipynb) for loa
 
 ## Reproducing results
 
-Scripts are run in the following order, from the repository root. They require the processed training data (see `data/download_data.py`) and the pretrained model weights (see `models/download_weights.py`).
+Scripts are run in the following order, from the repository root. They require the processed training data (see `data/download_data.py`), the pretrained model weights (see `models/download_weights.py`), and the ensemble predictions of all peaks, downloaded or generated as described in [`analysis/predictions`](../predictions/README.md).
 
 ### Peak selection
 
@@ -46,9 +46,9 @@ python analysis/motif_discovery/select_peaks.py
 
 Peaks whose ensemble predictions have a mean squared error of 0.125 or more against measured accessibility are discarded. In each cell state, the remaining peaks are ranked by predicted specificity, i.e. the prediction in that cell state minus the mean prediction in all others, and the top 10,000 are selected.
 
-The script first predicts all peaks and saves the predictions to `data/predictions/ensemble_predictions.h5`, which is reused in later runs or can be downloaded instead. Predicting takes about 25 minutes on an NVIDIA A10G GPU. It then saves the selected peaks to `data/contributions/selected_peaks.tsv`.
+The selected peaks are saved to `data/contributions/selected_peaks.tsv`.
 
-Reruns can give slightly different predictions than the original run, which can change the order of peaks with nearly equal specificity and the peaks selected near the MSE and rank cutoffs. The released table is the original selection.
+Regenerated predictions can differ slightly from the released ones, which can change the order of peaks with nearly equal specificity and the peaks selected near the MSE and rank cutoffs. The released table is the original selection.
 
 ### Hypothetical contributions
 
