@@ -104,7 +104,7 @@ contribs = (hyp_contribs * seqs_onehot).sum(axis=-1)  # shape (n_seqs, 500)
 
 ### Reproducing contribution and motif analyses
 
-See [`pipeline`](./pipeline/) steps 4 to 6, and then [`analysis/motif_contributions`](./analysis/motif_contributions/). Precomputed pipeline results can be downloaded with `download.py`.
+See [`pipeline`](./pipeline/) steps 4 to 6, and then [`analysis/motif_contributions/motif_contributions.ipynb`](./analysis/motif_contributions/motif_contributions.ipynb). Precomputed pipeline results can be downloaded with `download.py`.
 
 ## Requirements
 
