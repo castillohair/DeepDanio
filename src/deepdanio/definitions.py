@@ -47,7 +47,7 @@ with open(RESOURCES_DIR / 'differentiation_paths.json') as _f:
 
 # Trained models
 ################
-MODELS_DIR = REPO_ROOT / 'models'
+MODELS_DIR = DATA_DIR / 'models'
 
 # DeepDanio, trained on several chromosome splits
 DEEPDANIO_MODEL_DIR = MODELS_DIR / 'deepdanio'

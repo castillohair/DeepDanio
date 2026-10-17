@@ -1,6 +1,6 @@
 # Predictions
 
-`predict.py` predicts accessibility in all 95 cell states with the model of one chromosome split, or with the ensemble of several. It requires the pretrained model weights (see `models/download_weights.py`) and, except for FASTA inputs, the processed training data (see `data/download_data.py`).
+`predict.py` predicts accessibility in all 95 cell states with the model of one chromosome split, or with the ensemble of several. It requires the pretrained model weights and, except for FASTA inputs, the processed training data.
 
 ```
 usage: predict.py [-h] --input INPUT [--splits {0,1,2} [{0,1,2} ...]] --output
@@ -20,22 +20,22 @@ Commands are run from the repository root.
 
 ## Ensemble predictions on all peaks
 
-Used to select peaks in [`analysis/motif_discovery`](../motif_discovery/), which also provides them for download.
+Used to select peaks in [`04_contributions`](../04_contributions/), and can be downloaded with `download.py` in the repository root.
 
 ```shell
-python analysis/predictions/predict.py --input all_peaks --output data/predictions/ensemble_predictions.h5
+python pipeline/03_predictions/predict.py --input all_peaks --output data/predictions/ensemble_predictions.h5
 ```
 
 This takes about 25 minutes on an NVIDIA A10G GPU.
 
 ## Held-out predictions
 
-Predictions of each split model on the peaks and negative regions of its validation and test chromosomes. Used in [`analysis/model_performance`](../model_performance/).
+Predictions of each split model on the peaks and negative regions of its validation and test chromosomes. Used in [`analysis/model_performance`](../../analysis/model_performance/), and can be downloaded with `download.py` in the repository root.
 
 ```shell
 for split in 0 1 2; do
     for subset in val test; do
-        python analysis/predictions/predict.py --input split_${split}_${subset} --output data/predictions/split_${split}_${subset}.h5
+        python pipeline/03_predictions/predict.py --input split_${split}_${subset} --output data/predictions/split_${split}_${subset}.h5
     done
 done
 ```

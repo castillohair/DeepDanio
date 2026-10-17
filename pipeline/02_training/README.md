@@ -1,12 +1,6 @@
-# Models
+# Training
 
-## Downloading model weights
-
-`download_weights.py` downloads the final weights of each model into its folder (e.g. `deepdanio/deepdanio_split_0.h5`).
-
-## DeepDanio
-
-`deepdanio/train.py` trains a model on one chromosome split, using the processed data in `data/processed`. Usage:
+`train.py` trains a DeepDanio model on one chromosome split, using the processed training data. Pretrained weights of the models trained on splits 0, 1, and 2 can be downloaded with `download.py` in the repository root into `data/models/deepdanio/`.
 
 ```
 usage: train.py [-h] [--data-split-idx DATA_SPLIT_IDX] [--n-rounds N_ROUNDS]
@@ -17,7 +11,7 @@ usage: train.py [-h] [--data-split-idx DATA_SPLIT_IDX] [--n-rounds N_ROUNDS]
 Training proceeds in rounds. Each round trains until validation loss stops improving, keeping the best weights, and starts with a new optimizer. Models were trained with two rounds (the default) on chromosome splits 0, 1, and 2. For split 0:
 
 ```shell
-python deepdanio/train.py --data-split-idx 0
+python pipeline/02_training/train.py --data-split-idx 0
 ```
 
-This produces `deepdanio/deepdanio_split_0.h5`. Existing models are not overwritten.
+This produces `data/models/deepdanio/deepdanio_split_0.h5`. Existing models are not overwritten.

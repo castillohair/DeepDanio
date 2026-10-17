@@ -15,16 +15,10 @@ wheels/
 # macOS.
 .DS_Store
 
-# Data folder: ignore all files except code and documentation
+# Data folder: data, model weights, and pipeline results
 /data/**
 !/data/**/
-!/data/**/*.py
-!/data/**/*.ipynb
-!/data/**/*.md
 !/data/processed/chr_splits.json
-
-# Model weights and checkpoints
-/models/**/*.h5
 
 # Analysis outputs
 /analysis/**/*.h5

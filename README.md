@@ -17,17 +17,18 @@ The list of cell states predicted by DeepDanio, along with their cell type, deve
 - **[`examples`](./examples/)**: notebooks showing how to use DeepDanio.
   - `predict.ipynb`: predict accessibility of a genomic region or a custom sequence, and plot predictions.
   - `contributions.ipynb`: load and plot contribution scores of a cell state-specific peak.
-- **[`data`](./data/)**: data download and processing.
-  - `download_data.py`: downloads the reference genome, raw scATAC-seq data, and processed training data.
-  - `process.py`: generates training data (peak sequences, normalized signal, and random genomic negative regions) and chromosome-based data splits from raw data.
-  - `processed/chr_splits.json`: train/validation/test chromosomes of each data split.
-- **[`models`](./models/)**: model training and pretrained weights. See the folder's [README](./models/README.md) for more information.
-  - `download_weights.py`: downloads pretrained weights.
-  - `deepdanio/train.py`: trains a model on one data split.
-- **[`analysis`](./analysis/)**: analyses of trained models.
+- **[`download.py`](./download.py)**: downloads the reference genome, raw and processed data, pretrained weights, and precomputed pipeline results into `data/`.
+- **[`pipeline`](./pipeline/)**: computationally intensive steps, whose outputs can be downloaded instead of recomputed. See the folder's [README](./pipeline/README.md) for more information.
+  - `01_data_processing/`: training data (peak sequences, normalized signal, and random genomic negative regions) and chromosome-based data splits from raw data.
+  - `02_training/`: model training on one data split.
+  - `03_predictions/`: predictions on peaks, held-out chromosomes, or custom sequences.
+  - `04_contributions/`: selection of cell state-specific peaks, and calculation of their contribution scores (DeepSHAP).
+  - `05_motif_discovery/`: motif discovery (TF-MoDISco), and motif clustering across cell states.
+  - `06_motif_scanning/`: motif scanning in cell state-specific peaks.
+- **[`analysis`](./analysis/)**: notebooks analyzing pipeline results.
   - `model_performance/`: prediction performance on held-out chromosomes.
-  - `motif_discovery/`: selection of cell state-specific peaks, calculation of their contribution scores (DeepSHAP), motif discovery (TF-MoDISco), and motif clustering across cell states. See the folder's [README](./analysis/motif_discovery/README.md) for more information.
-  - `motif_contributions/`: motif scanning in cell state-specific peaks, and motif contributions along differentiation paths. See the folder's [README](./analysis/motif_contributions/README.md) for more information.
+  - `motif_contributions/`: motif contributions along differentiation paths.
+- **[`data`](./data/)**: downloaded and generated data, model weights, and pipeline results. Only `processed/chr_splits.json`, with the train/validation/test chromosomes of each data split, is tracked in git.
 
 ## Models
 
@@ -42,12 +43,10 @@ Data are split by chromosome into 10 groups with similar numbers of peaks. In sp
 Install the [requirements](#installation-guide) and download pretrained weights:
 
 ```
-cd models
-python download_weights.py
-cd ..
+python download.py
 ```
 
-Then follow [`examples/predict.ipynb`](./examples/predict.ipynb) to predict accessibility of a genomic region or a sequence of your own, and plot predictions. Predicting on genomic regions also requires the GRCz11 reference genome, which can be downloaded via `data/download_data.py`.
+Then follow [`examples/predict.ipynb`](./examples/predict.ipynb) to predict accessibility of a genomic region or a sequence of your own, and plot predictions. Predicting on genomic regions also requires the GRCz11 reference genome, which can also be downloaded via `download.py`.
 
 Briefly, predictions can be obtained as follows:
 
@@ -63,27 +62,26 @@ Output columns follow the order of `definitions.CELL_STATES`.
 
 ### Reproducing model training
 
-Download the processed training data via `data/download_data.py`. Alternatively, download the reference genome and raw scATAC-seq data with the same script and regenerate the processed data via `data/process.py`.
+Download the processed training data via `download.py`. Alternatively, download the reference genome and raw scATAC-seq data with the same script and regenerate the processed data as described in [`pipeline/01_data_processing`](./pipeline/01_data_processing/).
 
 Then train one model per split, e.g. for split 0:
 
 ```
-python models/deepdanio/train.py --data-split-idx 0
+python pipeline/02_training/train.py --data-split-idx 0
 ```
 
-See the [`models`](./models/) folder's [README](./models/README.md) for more information.
+See [`pipeline/02_training`](./pipeline/02_training/) for more information.
 
 ### Evaluating model performance
 
-Predict the validation and test chromosomes of each split with its corresponding model as described in [`analysis/predictions`](./analysis/predictions/README.md), then follow [`analysis/model_performance/analysis.ipynb`](./analysis/model_performance/analysis.ipynb) to calculate performance metrics per cell state and per peak.
+Download the predictions of each split model on its validation and test chromosomes via `download.py`, or regenerate them as described in [`pipeline/03_predictions`](./pipeline/03_predictions/). Then follow [`analysis/model_performance/analysis.ipynb`](./analysis/model_performance/analysis.ipynb) to calculate performance metrics per cell state and per peak.
 
 ### Exploring contribution scores
 
 Download the precomputed contribution scores and the processed training data:
 
 ```
-python analysis/motif_discovery/download_results.py
-python data/download_data.py
+python download.py
 ```
 
 Then follow [`examples/contributions.ipynb`](./examples/contributions.ipynb) to load and plot the contributions of a peak. Briefly:
@@ -112,13 +110,13 @@ contribs = (hyp_contribs * seqs_onehot).sum(axis=-1)  # shape (n_seqs, 500)
 
 ### Reproducing contribution and motif analyses
 
-See [`analysis/motif_discovery`](./analysis/motif_discovery/) and then [`analysis/motif_contributions`](./analysis/motif_contributions/). Precomputed results can be downloaded with `download_results.py` and `download_matches.py` in those folders.
+See [`pipeline`](./pipeline/) steps 4 to 6, and then [`analysis/motif_contributions`](./analysis/motif_contributions/). Precomputed pipeline results can be downloaded with `download.py`.
 
 ## Requirements
 
 ### Hardware requirements
 
-Model training and computing contribution scores at scale require an NVIDIA GPU. Predictions and contributions of a small number of sequences can be computed on a regular CPU. Motif discovery runs on CPU, and motif clustering requires R (see [`analysis/motif_discovery`](./analysis/motif_discovery/)).
+Model training and computing contribution scores at scale require an NVIDIA GPU. Predictions and contributions of a small number of sequences can be computed on a regular CPU. Motif discovery runs on CPU, and motif clustering requires R (see [`pipeline/05_motif_discovery`](./pipeline/05_motif_discovery/)).
 
 ### Software requirements
 
