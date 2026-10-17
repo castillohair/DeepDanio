@@ -10,8 +10,9 @@ Sequences to predict are given by --input as one of:
   test chromosomes of split i.
 - all_peaks: all peaks in the processed training data.
 
-The output HDF5 file has datasets 'id', with sequence names or region IDs,
-and 'pred' (n_seqs, n_cell_states).
+Requires the model weights and, except for FASTA inputs, the processed
+training data. The output HDF5 file has datasets 'id', with sequence names or
+region IDs, and 'pred' (n_seqs, n_cell_states).
 
 """
 import argparse

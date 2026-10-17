@@ -10,7 +10,8 @@ the clustering have the format
 '{cell_state_idx}_{cell_state}_{pos/neg}_{pattern_idx}', with spaces in cell
 state names replaced by underscores and '/' replaced by '_or_'.
 
-Outputs, in the motif clustering directory:
+Inputs are the trimmed PWMs and seqlets of each cell state. Outputs, in the
+motif clustering directory:
 - Input for matrix-clustering: a MEME file with the motifs to cluster, and a
   table listing it.
 - matrix-clustering results, with prefix 'matrix_clustering'.
@@ -23,7 +24,7 @@ matrix-clustering.R is not given, the input files are written and the command
 to run matrix-clustering from the motif clustering directory is printed.
 
 The original clustering is reproduced exactly by matrix-clustering commit
-a749c3f with R 4.3.3. Commits before 2024-02-22 give different clusters with
+a749c3f with R 4.5.3. Commits before 2024-02-22 give different clusters with
 complete linkage. With recent versions of the R package parallelly,
 matrix-clustering fails with more than one thread.
 

@@ -3,9 +3,12 @@
 This step discovers motifs from the contribution scores of cell state-specific peaks:
 
 1. Motif discovery: in each cell state, TF-MoDISco finds motifs in the hypothetical contributions of the cell state's selected peaks. Motifs are trimmed, and their seqlets are mapped to positions in the peaks.
-2. Motif clustering: the top 10 motifs of each cell state by number of seqlets are clustered across cell states by PWM similarity. Clusters were named manually, by similarity to known transcription factor motifs.
+2. Motif clustering: the top 10 motifs of each cell state by number of seqlets are clustered across cell states by PWM similarity.
+3. Motif cluster naming: performed manually, by similarity to known transcription factor motifs.
 
-## Precomputed results
+It requires the processed training data, and the selected peaks and hypothetical contributions from [`04_contributions`](../04_contributions/).
+
+## Outputs
 
 `download.py` in the repository root downloads the following into `data/motifs/`:
 
@@ -15,9 +18,9 @@ This step discovers motifs from the contribution scores of cell state-specific p
   - `motif_cluster_names.tsv`: manually assigned name of each motif cluster. Names apply only to the released clustering, since rerunning matrix-clustering with different software versions or settings can change cluster numbering and membership.
 - TF-MoDISco results (1.1 GB): `modisco_results.h5` in each cell state's folder. Only needed to rerun motif extraction without TF-MoDISco.
 
-## Reproducing results
+## Running
 
-Scripts are run in the following order, from the repository root. They require the processed training data, and the selected peaks and hypothetical contributions from [`04_contributions`](../04_contributions/).
+Scripts are run in the following order.
 
 ### Motif discovery
 

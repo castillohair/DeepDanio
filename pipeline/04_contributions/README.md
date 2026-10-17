@@ -5,14 +5,14 @@ This step computes contribution scores of cell state-specific peaks:
 1. Peak selection: the top 10,000 cell state-specific peaks of each of the 95 cell states are selected (162,262 unique peaks).
 2. Contribution scores: contributions of each base to the predicted accessibility of each cell state are computed with DeepSHAP on all selected peaks in all cell states, on the ensemble of the models trained on splits 0, 1, and 2, using dinucleotide-shuffled reference sequences.
 
-Computing all contributions takes about 1,000 GPU-hours. We therefore provide the precomputed results, which the scripts in this folder reproduce.
+It requires the processed training data, the pretrained model weights, and the ensemble predictions of all peaks from [`03_predictions`](../03_predictions/).
 
-## Precomputed results
+## Outputs
 
 `download.py` in the repository root downloads the following files:
 
 - `data/contributions/selected_peaks.tsv` (80 MB): the selected peaks of each cell state, with columns `cell_state`, `peak_id`, `rank` (0-based), `specificity`, and `mse`. A peak can be selected in several cell states.
-- `data/contributions/contributions.h5` (26 GB): actual contributions, i.e. contributions of the bases present in each sequence. Datasets are `peak_id`, `cell_state`, and `contributions` with shape (162,262, 95, 500). Peaks are stored one per chunk, so that single peaks can be read quickly.
+- `data/contributions/contributions.h5` (26 GB): actual contributions, i.e. contributions of the bases present in each sequence. Datasets are `peak_id`, `cell_state`, and `contributions` with shape (162262, 95, 500). Peaks are stored one per chunk, so that single peaks can be read quickly.
 
 Hypothetical contributions, i.e. contributions of all four bases at each position, are available upon request, or can be recomputed with `compute_contributions.py`.
 
@@ -26,9 +26,9 @@ contribs = data.load_contributions(peak_ids, cell_states)  # shape (n_peaks, n_c
 
 See [`examples/contributions.ipynb`](../../examples/contributions.ipynb) for loading and plotting the contributions of one peak.
 
-## Reproducing results
+## Running
 
-Scripts are run in the following order, from the repository root. They require the processed training data, the pretrained model weights, and the ensemble predictions of all peaks, downloaded with `download.py` in the repository root or generated as described in [`03_predictions`](../03_predictions/README.md).
+Scripts are run in the following order. Computing all contributions takes about 1,000 GPU-hours.
 
 ### Peak selection
 
@@ -57,7 +57,7 @@ With `--cell-state`, hypothetical contributions of all selected peaks are comput
 python pipeline/04_contributions/compute_contributions.py --cell-state 91
 ```
 
-This produces `data/contributions/hypothetical/91.h5`, with datasets `peak_id` and `contributions` with shape (162,262, 500, 4). Each cell state takes about 9 hours on an NVIDIA A10G GPU, so we recommend running cell states in parallel on separate GPUs. Progress is saved every 1,000 peaks to a `.partial` file, from which interrupted runs resume.
+This produces `data/contributions/hypothetical/91.h5`, with datasets `peak_id` and `contributions` with shape (162262, 500, 4). Each cell state takes about 9 hours on an NVIDIA A10G GPU, so we recommend running cell states in parallel on separate GPUs. Progress is saved every 1,000 peaks to a `.partial` file, from which interrupted runs resume.
 
 Options:
 

@@ -18,13 +18,7 @@ The list of cell states predicted by DeepDanio, along with their cell type, deve
   - `predict.ipynb`: predict accessibility of a genomic region or a custom sequence, and plot predictions.
   - `contributions.ipynb`: load and plot contribution scores of a cell state-specific peak.
 - **[`download.py`](./download.py)**: downloads the reference genome, raw and processed data, pretrained weights, and precomputed pipeline results into `data/`.
-- **[`pipeline`](./pipeline/)**: computationally intensive steps, whose outputs can be downloaded instead of recomputed. See the folder's [README](./pipeline/README.md) for more information.
-  - `01_data_processing/`: training data (peak sequences, normalized signal, and random genomic negative regions) and chromosome-based data splits from raw data.
-  - `02_training/`: model training on one data split.
-  - `03_predictions/`: predictions on peaks, held-out chromosomes, or custom sequences.
-  - `04_contributions/`: selection of cell state-specific peaks, and calculation of their contribution scores (DeepSHAP).
-  - `05_motif_discovery/`: motif discovery (TF-MoDISco), and motif clustering across cell states.
-  - `06_motif_scanning/`: motif scanning in cell state-specific peaks.
+- **[`pipeline`](./pipeline/)**: computationally intensive steps, from data processing and model training to contribution scores and motif discovery, whose outputs can be downloaded instead of recomputed. See the folder's [README](./pipeline/README.md) for the list of steps.
 - **[`analysis`](./analysis/)**: notebooks analyzing pipeline results.
   - `model_performance/`: prediction performance on held-out chromosomes.
   - `motif_contributions/`: motif contributions along differentiation paths.

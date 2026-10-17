@@ -2,11 +2,11 @@
 
 `scan_motifs.py` finds matches to the discovered motifs in the selected peaks of each cell state. It requires the processed training data, the selected peaks and contributions from [`04_contributions`](../04_contributions/), and the motifs and seqlets from [`05_motif_discovery`](../05_motif_discovery/).
 
-## Precomputed results
+## Outputs
 
 `download.py` in the repository root downloads the motif matches of each cell state (150 MB) into `data/motifs/{cell_state_idx}/motif_matches.tsv`, with the same columns as the seqlets table: `motif`, `peak_id`, `start`, `end` (0-based, exclusive), `revcomp`, `cwm_contrib`, `cwm_match`, and `pwm_prob`.
 
-## Reproducing results
+## Running
 
 ```
 usage: scan_motifs.py [-h] --cell-state CELL_STATE [--motifs-dir MOTIFS_DIR]

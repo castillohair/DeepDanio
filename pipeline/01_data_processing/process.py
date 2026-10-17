@@ -1,10 +1,19 @@
 """
 Generate model training data from pseudobulk scATAC-seq peaks.
 
-Outputs:
-- Processed HDF5 file with peaks (coordinates, sequences, normalized signal)
-  and random genomic negative regions (coordinates, sequences).
-- JSON file with chromosome-based train/validation/test splits.
+Peak signal is log10-transformed CPM, using the minimum nonzero value of each
+cell state as pseudocount, and quantile normalized across cell states.
+Negative regions are sampled uniformly from the genome, more than
+NEGATIVE_SPACING bp away from peaks and each other, with counts per chromosome
+proportional to chromosome length. Chromosomes are partitioned into
+N_CHR_GROUPS groups with similar numbers of peaks, and in split i, group i is
+used for testing and group i + 1 for validation.
+
+Inputs are the pseudobulk CPM table and the reference genome. Outputs:
+- HDF5 file with 'cell_states', and groups 'peaks' and 'negatives' with
+  datasets 'id', 'chr', 'start', 'end', and 'sequence', plus 'signal'
+  (n_peaks, n_cell_states) in 'peaks'.
+- JSON file with the 'train', 'val', and 'test' chromosomes of each split.
 
 """
 import json

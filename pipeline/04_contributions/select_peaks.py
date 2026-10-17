@@ -8,9 +8,9 @@ prediction in that cell state minus the mean prediction in all others, and the
 top N_PEAKS_PER_CELL_STATE are selected. A peak can be selected in several
 cell states.
 
-Requires the ensemble predictions of all peaks. Outputs the selected peaks
-table, with columns 'cell_state', 'peak_id', 'rank' (0-based), 'specificity',
-and 'mse'.
+Inputs are the ensemble predictions of all peaks and the processed training
+data. Outputs the selected peaks table, with columns 'cell_state', 'peak_id',
+'rank' (0-based), 'specificity', and 'mse'.
 
 """
 import h5py

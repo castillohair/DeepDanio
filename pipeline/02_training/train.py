@@ -1,3 +1,21 @@
+"""
+Train a DeepDanio model on one chromosome split.
+
+Training peaks and negative regions are augmented with their reverse
+complements. Each epoch, a random subset of negative regions, 1/20 the number
+of training peaks, is added to the peaks, with the minimum signal of each cell
+state as target. The loss is the mean of the mean squared error and the
+negative cosine similarity across cell states, after subtracting each
+sequence's mean.
+
+Training proceeds in rounds. Each round trains until validation loss stops
+improving, keeping the best weights, and starts with a new optimizer.
+
+Inputs are the processed training data and chromosome splits. The model is
+saved to '{output_name}.h5' in the model directory, without optimizer state.
+Existing models are not overwritten.
+
+"""
 import argparse
 import json
 

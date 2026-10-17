@@ -2,6 +2,15 @@
 
 `predict.py` predicts accessibility in all 95 cell states with the model of one chromosome split, or with the ensemble of several. It requires the pretrained model weights and, except for FASTA inputs, the processed training data.
 
+## Outputs
+
+Each run produces an HDF5 file with datasets `id` (sequence names or region IDs) and `pred` with shape (n_seqs, 95). Columns follow the order of `definitions.CELL_STATES`. The following can be downloaded with `download.py` in the repository root:
+
+- `data/predictions/ensemble_predictions.h5` (180 MB): ensemble predictions of all 444,653 peaks. Used to select peaks in [`04_contributions`](../04_contributions/).
+- `data/predictions/split_{i}_{val,test}.h5` (130 MB in total): predictions of each split model on the peaks and negative regions of its validation and test chromosomes. Used in [`analysis/model_performance`](../../analysis/model_performance/).
+
+## Running
+
 ```
 usage: predict.py [-h] --input INPUT [--splits {0,1,2} [{0,1,2} ...]] --output
                   OUTPUT [--tf32]
@@ -13,14 +22,10 @@ usage: predict.py [-h] --input INPUT [--splits {0,1,2} [{0,1,2} ...]] --output
   - `split_{i}_{val|test}`: the peaks and negative regions on the validation or test chromosomes of split `i`.
   - `all_peaks`: all peaks in the processed training data.
 - `--splits`: splits whose models are used, averaging predictions if several. Defaults to `i` for `split_{i}_{val|test}` inputs, and to all splits otherwise.
-- `--output`: output HDF5 file, with datasets `id` (sequence names or region IDs) and `pred` with shape (n_seqs, 95). Columns follow the order of `definitions.CELL_STATES`.
+- `--output`: output HDF5 file.
 - `--tf32`: use TensorFloat-32 on GPUs that support it, which TensorFlow does by default. This is faster but less precise, and can slightly change the results that depend on predictions. By default, predictions use full float32 precision.
 
-Commands are run from the repository root.
-
-## Ensemble predictions on all peaks
-
-Used to select peaks in [`04_contributions`](../04_contributions/), and can be downloaded with `download.py` in the repository root.
+### Ensemble predictions on all peaks
 
 ```shell
 python pipeline/03_predictions/predict.py --input all_peaks --output data/predictions/ensemble_predictions.h5
@@ -28,9 +33,7 @@ python pipeline/03_predictions/predict.py --input all_peaks --output data/predic
 
 This takes about 25 minutes on an NVIDIA A10G GPU.
 
-## Held-out predictions
-
-Predictions of each split model on the peaks and negative regions of its validation and test chromosomes. Used in [`analysis/model_performance`](../../analysis/model_performance/), and can be downloaded with `download.py` in the repository root.
+### Held-out predictions
 
 ```shell
 for split in 0 1 2; do

@@ -3,22 +3,21 @@ Compute DeepSHAP contribution scores of peaks.
 
 With --cell-state, hypothetical contributions are computed in one cell state,
 using the ensemble of models from all chromosome splits and
-dinucleotide-shuffled references. By default, peaks selected in any cell state
-are used. Alternatively, --cell-state-peaks-only uses only the peaks selected
-in the cell state being interpreted, and --peak-ids any list of peaks from the
-training data. The output, one file per cell state, has datasets 'peak_id' and
-'contributions' with shape (n_peaks, seq_length, 4), and attribute
-'cell_state', with peaks in training data order. Progress is saved every
-BLOCK_SIZE peaks to a temporary file, from which interrupted runs resume.
+dinucleotide-shuffled references. Inputs are the model weights, the training
+data sequences, and, unless --peak-ids is given, the selected peaks. By
+default, peaks selected in any cell state are used. Alternatively,
+--cell-state-peaks-only uses only the peaks selected in the cell state being
+interpreted, and --peak-ids any list of peaks from the training data. The
+output, one file per cell state, has datasets 'peak_id' and 'contributions'
+with shape (n_peaks, seq_length, 4), and attribute 'cell_state', with peaks in
+training data order. Progress is saved every BLOCK_SIZE peaks to a temporary
+file, from which interrupted runs resume.
 
 With --combine, hypothetical contributions of all cell states, which must
 contain the same peaks, are converted to actual contributions (those of the
 bases present in each sequence) and saved to one file with datasets 'peak_id',
 'cell_state', and 'contributions' with shape (n_peaks, n_cell_states,
 seq_length).
-
-Recomputed contributions differ from the released ones by about 1e-6 on
-average.
 
 """
 import argparse
