@@ -1,50 +1,51 @@
 # DeepDanio
 
-**Predict chromatin accessibility across 95 zebrafish embryonic cell states.** DeepDanio is a deep learning model trained on pseudobulk single-cell ATAC-seq data from zebrafish embryogenesis, covering cell states from the high stage to the 6-somite stage. This repository contains code associated with our [preprint](https://doi.org/10.1101/2024.08.27.609971). It can be used to make predictions with pretrained models, reproduce model training, evaluate model performance, and analyze contribution scores and sequence motifs.
+**Predict chromatin accessibility across 95 zebrafish embryonic cell states.** DeepDanio is a deep learning model trained on pseudobulk single-cell ATAC-seq data from zebrafish embryogenesis, covering cell states from the high stage to the 6-somite stage. This repository contains code associated with our [preprint](https://doi.org/10.1101/2024.08.27.609971). The list of cell states, along with their cell type, developmental stage, and lineage, can be found [here](./src/deepdanio/resources/cell_state_metadata.csv).
 
-The list of cell states predicted by DeepDanio, along with their cell type, developmental stage, and lineage, can be found [here](./src/deepdanio/resources/cell_state_metadata.csv).
+With this repository you can:
 
-## Contents
+- [Predict accessibility](#predicting-accessibility) of genomic regions or custom sequences.
+- [Explore contribution scores and motifs](#contribution-scores-and-motifs) of cell state-specific peaks, or compute them for new sequences.
+- [Reproduce the paper](#reproducing-the-paper): data processing, model training, evaluation, and motif analyses.
 
-- **[`src/deepdanio`](./src/deepdanio/)**: Python package with code used across the repository.
-  - `definitions.py`: paths to data and models, sequence length, and cell state information.
-  - `data.py`, `genome.py`, `sequence.py`: loading of processed data and the reference genome, and sequence manipulation.
-  - `model.py`: model architecture, loading of trained models, and model ensembles.
-  - `metrics.py`: prediction performance metrics.
-  - `interpret.py`: contribution scores (DeepSHAP).
-  - `motif.py`: motif files, and finding and loading motif matches.
-  - `plot.py`: plots of values across cell states, grouped by stage or along the differentiation trajectory, sequence logos, and contribution scores with motif matches.
-  - `resources/`: cell state metadata, and differentiation trajectory layout and paths.
-- **[`examples`](./examples/)**: notebooks showing how to use DeepDanio.
-  - `predict.ipynb`: predict accessibility of a genomic region or a custom sequence, and plot predictions.
-  - `plot_peak_contributions_and_motifs.ipynb`: load and plot contribution scores and motif matches of a cell state-specific peak.
-  - `compute_contributions_and_motifs.ipynb`: compute and plot contribution scores and motif matches of any sequence.
-- **[`download.py`](./download.py)**: downloads the reference genome, raw and processed data, pretrained weights, and precomputed pipeline results into `data/`.
-- **[`pipeline`](./pipeline/)**: computationally intensive steps, from data processing and model training to contribution scores and motif discovery, whose outputs can be downloaded instead of recomputed. See the folder's [README](./pipeline/README.md) for the list of steps.
-- **[`analysis`](./analysis/)**: notebooks analyzing pipeline results.
-  - `model_performance/`: prediction performance on held-out chromosomes.
-  - `motif_contributions/`: motif contributions along differentiation paths.
-- **[`data`](./data/)**: downloaded and generated data, model weights, and pipeline results. Only `processed/chr_splits.json`, with the train/validation/test chromosomes of each data split, is tracked in git.
+## Installation
 
-## Models
+We recommend using [uv](https://docs.astral.sh/uv/), which can be installed with `curl -LsSf https://astral.sh/uv/install.sh | sh`. Then run:
 
-DeepDanio is a dilated residual convolutional network that takes a 500 bp sequence and outputs one accessibility value per cell state. Outputs are log10-transformed CPM, quantile normalized across cell states.
+```
+git clone https://github.com/castillohair/DeepDanio
+cd DeepDanio
+uv sync
+source .venv/bin/activate
+```
 
-Data are split by chromosome into 10 groups with similar numbers of peaks. In split *i*, group *i* is used for testing and group *i* + 1 for validation. We provide models trained on splits 0, 1, and 2, whose test chromosomes do not overlap. We recommend using the ensemble of all three models for general predictions, and individual models when evaluating on native sequences from their test chromosomes.
+Alternatively, run `pip install -e .` from the repository root in an existing Python 3.11 environment. Either method requires `git` and a C++ compiler:
 
-## Use cases
+- macOS: `xcode-select --install`
+- Ubuntu/Debian: `sudo apt install git build-essential`
+- Amazon Linux/RHEL/Fedora: `sudo dnf install git gcc gcc-c++`
 
-### Predicting accessibility
+Predictions and contributions of a few sequences run on a regular CPU. Model training and contribution scores at scale require an NVIDIA GPU. See [Requirements](#requirements) for details.
 
-Install the [requirements](#installation-guide) and download pretrained weights:
+## Downloading data
+
+Pretrained weights, data, and precomputed results are downloaded into `data/` with:
 
 ```
 python download.py
 ```
 
-Then follow [`examples/predict.ipynb`](./examples/predict.ipynb) to predict accessibility of a genomic region or a sequence of your own, and plot predictions. Predicting on genomic regions also requires the GRCz11 reference genome, which can also be downloaded via `download.py`.
+The script asks for confirmation before downloading each group of files. What each workflow needs:
 
-Briefly, predictions can be obtained as follows:
+| Workflow | Files |
+| --- | --- |
+| Predict on custom sequences | model weights |
+| Predict on genomic regions | model weights, reference genome |
+| Explore precomputed contributions and motifs | contribution scores (26 GB), motifs, motif matches, selected peaks, processed training data |
+| Compute contributions and motifs of new sequences | model weights, motifs |
+| Evaluate model performance | held-out predictions, raw and processed data |
+
+## Predicting accessibility
 
 ```python
 from deepdanio import definitions, model, sequence
@@ -54,33 +55,15 @@ keras_model = model.make_model_ensemble(model_paths)
 pred = keras_model.predict(sequence.one_hot_encode([seq]))  # shape (1, 95)
 ```
 
-Output columns follow the order of `definitions.CELL_STATES`.
+The model takes 500 bp sequences and outputs one value per cell state, in the order of `definitions.CELL_STATES`. Outputs are log10-transformed CPM, quantile normalized across cell states.
 
-### Reproducing model training
+See [`examples/predict.ipynb`](./examples/predict.ipynb) for predictions on genomic regions and custom sequences, and for plotting predictions across cell states.
 
-Download the processed training data via `download.py`. Alternatively, download the reference genome and raw scATAC-seq data with the same script and regenerate the processed data as described in [`pipeline/01_data_processing`](./pipeline/01_data_processing/).
+## Contribution scores and motifs
 
-Then train one model per split, e.g. for split 0:
+### Exploring precomputed results
 
-```
-python pipeline/02_training/train.py --data-split-idx 0
-```
-
-See [`pipeline/02_training`](./pipeline/02_training/) for more information.
-
-### Evaluating model performance
-
-Download the predictions of each split model on its validation and test chromosomes via `download.py`, or regenerate them as described in [`pipeline/03_predictions`](./pipeline/03_predictions/). Then follow [`analysis/model_performance/analysis.ipynb`](./analysis/model_performance/analysis.ipynb) to calculate performance metrics per cell state and per peak.
-
-### Exploring contribution scores and motifs
-
-Download the precomputed contribution scores, motif matches, and the processed training data:
-
-```
-python download.py
-```
-
-Then follow [`examples/plot_peak_contributions_and_motifs.ipynb`](./examples/plot_peak_contributions_and_motifs.ipynb) to load and plot the contributions and motif matches of a peak. Briefly:
+Contribution scores (DeepSHAP) of cell state-specific peaks, and matches to motifs discovered in each cell state, can be loaded as follows:
 
 ```python
 from deepdanio import data, motif
@@ -89,80 +72,56 @@ contribs = data.load_contributions(peak_ids, cell_states)  # shape (n_peaks, n_c
 match_df = motif.load_matches(cell_states)  # one row per match, annotated with motif cluster names
 ```
 
+See [`examples/plot_peak_contributions_and_motifs.ipynb`](./examples/plot_peak_contributions_and_motifs.ipynb) for a complete example, including plots.
+
 ### Computing contributions and motif matches of new sequences
 
-Contribution scores of any sequence in one cell state can be computed with DeepSHAP on the model ensemble:
+Using `keras_model` from above:
 
 ```python
-from deepdanio import definitions, interpret, model, sequence
+from deepdanio import definitions, interpret, motif, sequence
 
-model_paths = [str(p) for p in definitions.DEEPDANIO_MODEL_PATHS.values()]
-keras_model = model.make_model_ensemble(model_paths)
 seqs_onehot = sequence.one_hot_encode(seqs)
 hyp_contribs = interpret.compute_contributions(keras_model, seqs_onehot, definitions.CELL_STATES.index(cell_state))
 contribs = (hyp_contribs * seqs_onehot).sum(axis=-1)  # shape (n_seqs, 500)
-```
-
-`hyp_contribs` are hypothetical contributions, i.e. the contributions each of the four bases would have at each position, with shape (n_seqs, 500, 4). Computing contributions takes about 0.2 seconds per sequence and cell state on a GPU, and about 17 seconds on 4 CPU cores, so only a small number of sequences can be run on a CPU.
-
-Matches to the motifs discovered in the cell state can then be found with the same criteria as the precomputed matches, which requires the motifs downloaded with `download.py`:
-
-```python
-from deepdanio import motif
-
 match_df = motif.find_matches(seqs, hyp_contribs, cell_state)
 ```
 
+`hyp_contribs` are hypothetical contributions, i.e. the contributions each of the four bases would have at each position, with shape (n_seqs, 500, 4). Matches are found with the same criteria as the precomputed ones. Computing contributions takes about 0.2 seconds per sequence and cell state on a GPU, and about 17 seconds on 4 CPU cores.
+
 See [`examples/compute_contributions_and_motifs.ipynb`](./examples/compute_contributions_and_motifs.ipynb) for a complete example, including plots.
 
-### Reproducing contribution and motif analyses
+## Reproducing the paper
 
-See [`pipeline`](./pipeline/) steps 4 to 6, and then [`analysis/motif_contributions/motif_contributions.ipynb`](./analysis/motif_contributions/motif_contributions.ipynb). Precomputed pipeline results can be downloaded with `download.py`.
+### Models
+
+DeepDanio is a dilated residual convolutional network. Data are split by chromosome into 10 groups with similar numbers of peaks. In split *i*, group *i* is used for testing and group *i* + 1 for validation. We provide models trained on splits 0, 1, and 2, whose test chromosomes do not overlap. We recommend using the ensemble of all three models for general predictions, and individual models when evaluating on native sequences from their test chromosomes.
+
+### Pipeline and analyses
+
+Computationally intensive steps are in [`pipeline`](./pipeline/), and are described in its [README](./pipeline/README.md). The outputs of every step can be downloaded with `download.py` instead of recomputed.
+
+1. Data processing ([`01_data_processing`](./pipeline/01_data_processing/)) and model training ([`02_training`](./pipeline/02_training/)).
+2. Predictions on held-out chromosomes ([`03_predictions`](./pipeline/03_predictions/)), followed by [`analysis/model_performance/analysis.ipynb`](./analysis/model_performance/analysis.ipynb) to evaluate performance per cell state and per peak.
+3. Contribution scores ([`04_contributions`](./pipeline/04_contributions/)), motif discovery ([`05_motif_discovery`](./pipeline/05_motif_discovery/)), and motif scanning ([`06_motif_scanning`](./pipeline/06_motif_scanning/)), followed by [`analysis/motif_contributions/motif_contributions.ipynb`](./analysis/motif_contributions/motif_contributions.ipynb) to analyze motif contributions along differentiation paths.
+
+## Repository layout
+
+- [`src/deepdanio`](./src/deepdanio/): Python package with code shared across the repository.
+- [`examples`](./examples/): notebooks showing how to use DeepDanio.
+- [`download.py`](./download.py): downloads data, model weights, and precomputed results.
+- [`pipeline`](./pipeline/): data processing, training, and interpretation steps.
+- [`analysis`](./analysis/): notebooks analyzing pipeline results.
+- [`data`](./data/): downloaded and generated files. Only `processed/chr_splits.json`, with the chromosomes of each data split, is tracked in git.
 
 ## Requirements
 
-### Hardware requirements
-
-Model training and computing contribution scores at scale require an NVIDIA GPU. Predictions and contributions of a small number of sequences can be computed on a regular CPU. Motif discovery runs on CPU, and motif clustering requires R (see [`pipeline/05_motif_discovery`](./pipeline/05_motif_discovery/)).
-
-### Software requirements
-
-#### OS requirements
-
-Tested on macOS (Apple Silicon) and Linux. On Linux x86_64, the CUDA runtime required by TensorFlow is installed as a Python dependency, so only the NVIDIA driver needs to be installed on the host.
-
-#### Python dependencies
-
-This repo requires Python 3.11. Dependencies are declared in `pyproject.toml` and pinned to exact versions in `uv.lock`. They include:
-
-- Standard packages: `numpy` (1.x), `scipy`, `pandas`, `h5py`, `matplotlib`, `seaborn`, `biopython`, `logomaker`, `prtpy`, `numba`, `memelite`, `modisco-lite`, `leidenalg`. `leidenalg` is pinned to 0.11 to reproduce the released motifs.
-- `tensorflow` 2.14 with Keras 2. Note that starting with `tensorflow` 2.16, Keras 3 is included by default and may not work out of the box with this repository.
-- A [modified version of SHAP](https://github.com/castillohair/shap) for DeepSHAP contribution scores on genomic sequences, which requires `deeplift`. It is installed from GitHub and compiled during installation.
-
-## Installation guide
-
-We recommend using [uv](https://docs.astral.sh/uv/), which can be installed with `curl -LsSf https://astral.sh/uv/install.sh | sh` (make sure `uv` is in your `PATH` afterwards). To download the repository and install all requirements run the following:
-
-```
-git clone https://github.com/castillohair/DeepDanio
-cd DeepDanio
-uv sync
-source .venv/bin/activate
-```
-
-`uv sync` installs the exact versions recorded in `uv.lock`, and pulls the GPU-enabled dependencies only on Linux x86_64. It also installs this repository's shared code as the `deepdanio` package in editable mode.
-
-Alternatively, install into an existing Python 3.11 environment by running the following from the repository root:
-
-```
-pip install -e .
-```
-
-Either method requires `git` and a C++ compiler, since the modified SHAP is downloaded from GitHub and compiled during installation. For example:
-
-- macOS: `xcode-select --install`
-- Ubuntu/Debian: `sudo apt install git build-essential`
-- Amazon Linux/RHEL/Fedora: `sudo dnf install git gcc gcc-c++`
+- **Hardware**: Model training and contribution scores at scale require an NVIDIA GPU. Motif discovery runs on CPU, and motif clustering requires R (see [`pipeline/05_motif_discovery`](./pipeline/05_motif_discovery/)).
+- **OS**: Tested on macOS (Apple Silicon) and Linux. On Linux x86_64, the CUDA runtime required by TensorFlow is installed as a Python dependency, so only the NVIDIA driver is needed on the host.
+- **Python**: 3.11. Dependencies are declared in `pyproject.toml` and pinned in `uv.lock`. Notable ones:
+  - `tensorflow` 2.14 with Keras 2. Versions 2.16 and later default to Keras 3, which may not work with this repository.
+  - A [modified version of SHAP](https://github.com/castillohair/shap) for DeepSHAP on genomic sequences, installed from GitHub and compiled during installation.
+  - `leidenalg` 0.11, needed to reproduce the released motifs.
 
 ## Citation
 
