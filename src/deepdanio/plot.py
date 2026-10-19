@@ -7,6 +7,7 @@ from matplotlib.cm import ScalarMappable
 from matplotlib.collections import LineCollection
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.patches import Patch
+from matplotlib.transforms import offset_copy
 from scipy.interpolate import CubicSpline
 
 from deepdanio import definitions, sequence
@@ -426,10 +427,124 @@ def sequence_logo(
     return ax
 
 
+def motif_matches(
+        match_df,
+        label_col='cluster_name',
+        start=None,
+        end=None,
+        fontsize=6,
+        color='k',
+        level_height=0.25,
+        ax=None,
+    ):
+    """
+    Plot motif matches in a sequence as labeled brackets.
+
+    Each match and its label are placed on the lowest level where they do not
+    overlap previously placed matches or labels. Label widths are measured
+    with the axes width and x limits at the time of plotting. All matches are
+    plotted, so overlapping matches to the same motif are best removed
+    beforehand.
+
+    Parameters
+    ----------
+    match_df : pandas.DataFrame
+        Matches in one sequence, with columns 'start', 'end' (0-based,
+        exclusive), and `label_col`. Matches with missing labels are not
+        plotted.
+    label_col : str, optional
+        Column with match labels.
+    start, end : int, optional
+        Region of the sequence to plot. Only matches fully inside it are
+        plotted. Default is from 0 to the end of the last match.
+    fontsize : float, optional
+        Font size of labels.
+    color : str, optional
+        Color of brackets and labels.
+    level_height : float, optional
+        Height of each level in inches, used to size new figures.
+    ax : matplotlib.axes.Axes, optional
+        Axes to plot on. If None, a new figure is created.
+
+    Returns
+    -------
+    ax : matplotlib.axes.Axes
+        Axes with the plot.
+    n_levels : int
+        Number of levels, at least one.
+
+    """
+    match_df = match_df.dropna(subset=[label_col]).reset_index(drop=True)
+    start = 0 if start is None else start
+    if end is None:
+        end = int(match_df['end'].max()) if len(match_df) else start + 1
+    match_df = match_df[(match_df['start'] >= start) & (match_df['end'] <= end)].sort_values('start')
+
+    new_figure = ax is None
+    if new_figure:
+        fig, ax = pyplot.subplots(figsize=(max((end - start) / 20, 4), level_height))
+    ax.set_xlim(start - 0.5, end - 0.5)
+
+    # Labels, 1 point above their bracket
+    label_transform = offset_copy(ax.transData, fig=ax.figure, y=1, units='points')
+    texts = []
+    for match_start, match_end, label in zip(match_df['start'], match_df['end'], match_df[label_col]):
+        texts.append(ax.text(
+            (match_start + match_end) / 2 - 0.5,
+            0,
+            label,
+            ha='center',
+            va='bottom',
+            fontsize=fontsize,
+            color=color,
+            transform=label_transform,
+        ))
+
+    # Lowest level where each match and its label, measured in data
+    # coordinates, do not overlap the previous ones in that level
+    renderer = ax.figure.canvas.get_renderer()
+    display_to_data = ax.transData.inverted()
+    level_right_edges = []
+    for match_start, match_end, text in zip(match_df['start'], match_df['end'], texts):
+        extent = text.get_window_extent(renderer)
+        label_x0, label_x1 = display_to_data.transform([[extent.x0, 0], [extent.x1, 0]])[:, 0]
+        left = min(match_start - 0.5, label_x0)
+        right = max(match_end - 0.5, label_x1)
+        level = 0
+        while level < len(level_right_edges) and left < level_right_edges[level] + 1:
+            level += 1
+        if level == len(level_right_edges):
+            level_right_edges.append(right)
+        else:
+            level_right_edges[level] = right
+
+        text.set_y(level)
+        ax.plot(
+            [match_start - 0.5, match_start - 0.5, match_end - 0.5, match_end - 0.5],
+            [level - 0.25, level, level, level - 0.25],
+            color=color,
+            linewidth=1,
+        )
+
+    n_levels = max(len(level_right_edges), 1)
+    ax.set_ylim(-0.5, n_levels - 0.2)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    ax.tick_params(left=False, bottom=False, labelleft=False, labelbottom=False)
+    if new_figure:
+        ax.figure.set_size_inches(ax.figure.get_size_inches()[0], n_levels * level_height)
+
+    return ax, n_levels
+
+
 def contribution_logos(
         seq,
         contribs,
         cell_states,
+        match_df=None,
+        match_label_col='cluster_name',
+        match_fontsize=6,
+        match_level_height=0.25,
         start=None,
         end=None,
         ylabel_orientation='horizontal',
@@ -440,6 +555,7 @@ def contribution_logos(
 
     Contributions of each cell state are plotted as a logo with the actual
     contribution of each present base as its height, with a common y axis.
+    Motif matches can be plotted as labeled brackets above the sequence.
 
     Parameters
     ----------
@@ -450,12 +566,22 @@ def contribution_logos(
         hypothetical contributions with shape (n_cell_states, seq_length, 4).
     cell_states : list of str
         Cell state of each contribution array, used as row labels.
+    match_df : pandas.DataFrame, optional
+        Motif matches in the sequence, with columns 'start', 'end', and
+        `match_label_col`.
+    match_label_col : str, optional
+        Column with match labels. Matches with missing labels are not plotted.
+    match_fontsize : float, optional
+        Font size of match labels.
+    match_level_height : float, optional
+        Height in inches of each level of motif matches.
     start, end : int, optional
         Region of the sequence to plot. Default is the whole sequence.
     ylabel_orientation : {'horizontal', 'vertical'}, optional
         Orientation of cell state labels.
     figsize : tuple, optional
-        Figure size.
+        Figure size. The height is increased to fit motif matches, if
+        plotted.
 
     Returns
     -------
@@ -474,14 +600,25 @@ def contribution_logos(
         contribs = contribs[..., None]
     nt_heights = contribs * seq_onehot
 
+    # Rows: motif matches (optional), sequence, and contributions of each cell state
     if figsize is None:
         figsize = (max(len(seq_onehot) / 20, 4), 0.5 + 0.5 * len(cell_states))
-    fig, axes = pyplot.subplots(1 + len(cell_states), 1, sharex=True, figsize=figsize)
+    row_heights = [figsize[1] / (1 + len(cell_states))] * (1 + len(cell_states))
+    if match_df is not None:
+        row_heights = [match_level_height] + row_heights
+    fig, axes = pyplot.subplots(
+        len(row_heights), 1,
+        sharex=True,
+        figsize=(figsize[0], sum(row_heights)),
+        gridspec_kw={'height_ratios': row_heights},
+    )
+    seq_ax = axes[-1 - len(cell_states)]
+    contrib_axes = axes[-len(cell_states):]
 
-    sequence_logo(nt_height=seq_onehot, first_position=start, ax=axes[0])
-    axes[0].spines['bottom'].set_visible(False)
+    sequence_logo(nt_height=seq_onehot, first_position=start, ax=seq_ax)
+    seq_ax.spines['bottom'].set_visible(False)
 
-    for ax, cell_state, cell_state_nt_height in zip(axes[1:], cell_states, nt_heights):
+    for ax, cell_state, cell_state_nt_height in zip(contrib_axes, cell_states, nt_heights):
         sequence_logo(nt_height=cell_state_nt_height, first_position=start, ax=ax)
         ax.spines['left'].set_visible(True)
         if ylabel_orientation == 'horizontal':
@@ -490,13 +627,158 @@ def contribution_logos(
             ax.set_ylabel(cell_state)
 
     # Common y limits across cell states
-    ylim = (min(ax.get_ylim()[0] for ax in axes[1:]), max(ax.get_ylim()[1] for ax in axes[1:]))
-    for ax in axes[1:]:
+    ylim = (min(ax.get_ylim()[0] for ax in contrib_axes), max(ax.get_ylim()[1] for ax in contrib_axes))
+    for ax in contrib_axes:
         ax.set_ylim(ylim)
         ax.yaxis.set_major_locator(matplotlib.ticker.AutoLocator())
 
     axes[-1].set_xlim(start - 0.5, end - 0.5)
     axes[-1].xaxis.set_major_locator(matplotlib.ticker.AutoLocator())
     axes[-1].set_xlabel('Position (nt)')
+
+    # Motif matches. The top row is resized to fit all levels, and the figure
+    # height adjusted to keep the height of the other rows, given that subplot
+    # margins are a fraction of the figure height and spacing a fraction of the
+    # mean row height.
+    if match_df is not None:
+        _, n_levels = motif_matches(
+            match_df,
+            label_col=match_label_col,
+            start=start,
+            end=end,
+            fontsize=match_fontsize,
+            ax=axes[0],
+        )
+        row_heights = [ax.get_position().height * fig.get_figheight() for ax in axes]
+        row_heights[0] = n_levels * match_level_height
+        subplot_params = fig.subplotpars
+        grid_height = sum(row_heights) * (1 + subplot_params.hspace * (len(axes) - 1) / len(axes))
+        axes[0].get_gridspec().set_height_ratios(row_heights)
+        fig.set_size_inches(figsize[0], grid_height / (subplot_params.top - subplot_params.bottom))
+        fig.subplots_adjust()
+
+    return fig
+
+
+def contribution_lines(
+        seq,
+        contribs,
+        cell_states,
+        colors=None,
+        match_df=None,
+        match_label_col='cluster_name',
+        match_fontsize=6,
+        match_level_height=0.25,
+        start=None,
+        end=None,
+        legend=True,
+        figsize=None,
+    ):
+    """
+    Plot contribution scores of a sequence in several cell states as lines.
+
+    Actual contributions of all cell states are plotted as lines in a single
+    axes, above the sequence logo. Motif matches can be plotted as labeled
+    brackets above the contributions.
+
+    Parameters
+    ----------
+    seq : str or numpy.ndarray
+        Sequence, or one-hot sequence with shape (seq_length, 4).
+    contribs : numpy.ndarray
+        Actual contributions with shape (n_cell_states, seq_length), or
+        hypothetical contributions with shape (n_cell_states, seq_length, 4).
+    cell_states : list of str
+        Cell state of each contribution array, used as legend labels.
+    colors : list or dict, optional
+        Line color of each cell state. Default is evenly spaced colors from the
+        viridis colormap, in the order of `cell_states`.
+    match_df : pandas.DataFrame, optional
+        Motif matches in the sequence, with columns 'start', 'end', and
+        `match_label_col`.
+    match_label_col : str, optional
+        Column with match labels. Matches with missing labels are not plotted.
+    match_fontsize : float, optional
+        Font size of match labels.
+    match_level_height : float, optional
+        Height in inches of each level of motif matches.
+    start, end : int, optional
+        Region of the sequence to plot. Default is the whole sequence.
+    legend : bool, optional
+        Whether to show a legend of cell states to the right of the plot.
+    figsize : tuple, optional
+        Figure size. The height is increased to fit motif matches, if
+        plotted.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+        Figure with the plot.
+
+    """
+    seq_onehot = sequence.one_hot_encode([seq])[0] if isinstance(seq, str) else numpy.asarray(seq)
+    if len(contribs) != len(cell_states):
+        raise ValueError("contribs and cell_states must have the same length.")
+    start = 0 if start is None else start
+    end = len(seq_onehot) if end is None else end
+    seq_onehot = seq_onehot[start:end]
+    contribs = numpy.asarray(contribs)[:, start:end]
+    if contribs.ndim == 3:
+        contribs = (contribs * seq_onehot).sum(axis=-1)
+    if colors is None:
+        colors = matplotlib.colormaps['viridis'](numpy.linspace(0, 0.9, len(cell_states)))
+    elif isinstance(colors, dict):
+        colors = [colors[c] for c in cell_states]
+
+    # Rows: motif matches (optional), contributions, and sequence
+    if figsize is None:
+        figsize = (max(len(seq_onehot) / 40, 4), 2.5)
+    row_heights = [figsize[1] * 0.8, figsize[1] * 0.2]
+    if match_df is not None:
+        row_heights = [match_level_height] + row_heights
+    fig, axes = pyplot.subplots(
+        len(row_heights), 1,
+        sharex=True,
+        figsize=(figsize[0], sum(row_heights)),
+        gridspec_kw={'height_ratios': row_heights},
+    )
+    contrib_ax, seq_ax = axes[-2:]
+
+    positions = numpy.arange(start, end)
+    contrib_ax.axhline(0, color='k', linewidth=0.5)
+    for cell_state, cell_state_contribs, color in zip(cell_states, contribs, colors):
+        contrib_ax.plot(positions, cell_state_contribs, color=color, linewidth=1, label=cell_state)
+    contrib_ax.set_ylabel('Contribution')
+    for spine in ['top', 'right', 'bottom']:
+        contrib_ax.spines[spine].set_visible(False)
+    contrib_ax.tick_params(bottom=False)
+    if legend:
+        contrib_ax.legend(loc='center left', bbox_to_anchor=(1.01, 0.5), frameon=False, fontsize='small')
+
+    sequence_logo(nt_height=seq_onehot, first_position=start, ax=seq_ax)
+    seq_ax.set_xlim(start - 0.5, end - 0.5)
+    seq_ax.xaxis.set_major_locator(matplotlib.ticker.AutoLocator())
+    seq_ax.set_xlabel('Position (nt)')
+
+    # Motif matches. The top row is resized to fit all levels, and the figure
+    # height adjusted to keep the height of the other rows, given that subplot
+    # margins are a fraction of the figure height and spacing a fraction of the
+    # mean row height.
+    if match_df is not None:
+        _, n_levels = motif_matches(
+            match_df,
+            label_col=match_label_col,
+            start=start,
+            end=end,
+            fontsize=match_fontsize,
+            ax=axes[0],
+        )
+        row_heights = [ax.get_position().height * fig.get_figheight() for ax in axes]
+        row_heights[0] = n_levels * match_level_height
+        subplot_params = fig.subplotpars
+        grid_height = sum(row_heights) * (1 + subplot_params.hspace * (len(axes) - 1) / len(axes))
+        axes[0].get_gridspec().set_height_ratios(row_heights)
+        fig.set_size_inches(figsize[0], grid_height / (subplot_params.top - subplot_params.bottom))
+        fig.subplots_adjust()
 
     return fig

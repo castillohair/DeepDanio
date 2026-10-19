@@ -11,12 +11,14 @@ The list of cell states predicted by DeepDanio, along with their cell type, deve
   - `data.py`, `genome.py`, `sequence.py`: loading of processed data and the reference genome, and sequence manipulation.
   - `model.py`: model architecture, loading of trained models, and model ensembles.
   - `metrics.py`: prediction performance metrics.
-  - `interpret.py`, `motif.py`: contribution scores (DeepSHAP), motif scanning, and motif file handling.
-  - `plot.py`: plots of values across cell states, grouped by stage or along the differentiation trajectory, and sequence and contribution logos.
+  - `interpret.py`: contribution scores (DeepSHAP).
+  - `motif.py`: motif files, and finding and loading motif matches.
+  - `plot.py`: plots of values across cell states, grouped by stage or along the differentiation trajectory, sequence logos, and contribution scores with motif matches.
   - `resources/`: cell state metadata, and differentiation trajectory layout and paths.
 - **[`examples`](./examples/)**: notebooks showing how to use DeepDanio.
   - `predict.ipynb`: predict accessibility of a genomic region or a custom sequence, and plot predictions.
-  - `contributions.ipynb`: load and plot contribution scores of a cell state-specific peak.
+  - `plot_peak_contributions_and_motifs.ipynb`: load and plot contribution scores and motif matches of a cell state-specific peak.
+  - `compute_contributions_and_motifs.ipynb`: compute and plot contribution scores and motif matches of any sequence.
 - **[`download.py`](./download.py)**: downloads the reference genome, raw and processed data, pretrained weights, and precomputed pipeline results into `data/`.
 - **[`pipeline`](./pipeline/)**: computationally intensive steps, from data processing and model training to contribution scores and motif discovery, whose outputs can be downloaded instead of recomputed. See the folder's [README](./pipeline/README.md) for the list of steps.
 - **[`analysis`](./analysis/)**: notebooks analyzing pipeline results.
@@ -70,23 +72,24 @@ See [`pipeline/02_training`](./pipeline/02_training/) for more information.
 
 Download the predictions of each split model on its validation and test chromosomes via `download.py`, or regenerate them as described in [`pipeline/03_predictions`](./pipeline/03_predictions/). Then follow [`analysis/model_performance/analysis.ipynb`](./analysis/model_performance/analysis.ipynb) to calculate performance metrics per cell state and per peak.
 
-### Exploring contribution scores
+### Exploring contribution scores and motifs
 
-Download the precomputed contribution scores and the processed training data:
+Download the precomputed contribution scores, motif matches, and the processed training data:
 
 ```
 python download.py
 ```
 
-Then follow [`examples/contributions.ipynb`](./examples/contributions.ipynb) to load and plot the contributions of a peak. Briefly:
+Then follow [`examples/plot_peak_contributions_and_motifs.ipynb`](./examples/plot_peak_contributions_and_motifs.ipynb) to load and plot the contributions and motif matches of a peak. Briefly:
 
 ```python
-from deepdanio import data
+from deepdanio import data, motif
 
 contribs = data.load_contributions(peak_ids, cell_states)  # shape (n_peaks, n_cell_states, 500)
+match_df = motif.load_matches(cell_states)  # one row per match, annotated with motif cluster names
 ```
 
-### Computing contributions of new sequences
+### Computing contributions and motif matches of new sequences
 
 Contribution scores of any sequence in one cell state can be computed with DeepSHAP on the model ensemble:
 
@@ -101,6 +104,16 @@ contribs = (hyp_contribs * seqs_onehot).sum(axis=-1)  # shape (n_seqs, 500)
 ```
 
 `hyp_contribs` are hypothetical contributions, i.e. the contributions each of the four bases would have at each position, with shape (n_seqs, 500, 4). Computing contributions takes about 0.2 seconds per sequence and cell state on a GPU, and about 17 seconds on 4 CPU cores, so only a small number of sequences can be run on a CPU.
+
+Matches to the motifs discovered in the cell state can then be found with the same criteria as the precomputed matches, which requires the motifs downloaded with `download.py`:
+
+```python
+from deepdanio import motif
+
+match_df = motif.find_matches(seqs, hyp_contribs, cell_state)
+```
+
+See [`examples/compute_contributions_and_motifs.ipynb`](./examples/compute_contributions_and_motifs.ipynb) for a complete example, including plots.
 
 ### Reproducing contribution and motif analyses
 

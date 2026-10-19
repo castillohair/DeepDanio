@@ -24,7 +24,7 @@ from deepdanio import data
 contribs = data.load_contributions(peak_ids, cell_states)  # shape (n_peaks, n_cell_states, 500)
 ```
 
-See [`examples/contributions.ipynb`](../../examples/contributions.ipynb) for loading and plotting the contributions of one peak.
+See [`examples/plot_peak_contributions_and_motifs.ipynb`](../../examples/plot_peak_contributions_and_motifs.ipynb) for loading and plotting the contributions and motif matches of one peak.
 
 ## Running
 

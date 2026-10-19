@@ -85,14 +85,13 @@ HYPOTHETICAL_CONTRIBUTIONS_NAME = '{cell_state_idx:02d}.h5'
 
 # Motifs discovered with TF-MoDISco in each cell state, in one directory per
 # cell state named by cell state index: TF-MoDISco results, trimmed motif CWMs
-# and PWMs, seqlets, and motif matches in the cell state's selected peaks
+# and PWMs, and seqlets
 MOTIFS_DIR = DATA_DIR / 'motifs'
 MOTIFS_CELL_STATE_DIR_NAME = '{cell_state_idx:02d}'
 MODISCO_RESULTS_NAME = 'modisco_results.h5'
 CWM_NAME = 'cwm_trimmed.meme'
 PWM_NAME = 'pwm_trimmed.meme'
 SEQLETS_NAME = 'seqlets.tsv'
-MOTIF_MATCHES_NAME = 'motif_matches.tsv'
 
 # Clustering of TF-MoDISco motifs across cell states: cluster of each motif,
 # and consensus PWM of each cluster
@@ -102,3 +101,8 @@ CLUSTER_PWMS_PATH = MOTIF_CLUSTERING_DIR / 'cluster_pwms.meme'
 
 # Manual annotation of the motif clusters
 MOTIF_CLUSTER_NAMES_PATH = MOTIFS_DIR / 'motif_cluster_names.tsv'
+
+# Matches to the motifs of each cell state in its selected peaks, in one file
+# per cell state named by cell state index
+MOTIF_MATCHES_DIR = DATA_DIR / 'motif_matches'
+MOTIF_MATCHES_NAME = '{cell_state_idx:02d}.tsv'

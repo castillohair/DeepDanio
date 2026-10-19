@@ -32,7 +32,7 @@ import modiscolite
 import numpy
 import pandas
 
-from deepdanio import data, definitions, interpret, motif, sequence
+from deepdanio import data, definitions, motif, sequence
 
 # TF-MoDISco settings: maximum seqlets per metacluster, window around the
 # sequence center where seqlets are searched, and other settings as in the
@@ -143,7 +143,7 @@ if __name__ == '__main__':
                     if not numpy.array_equal(sequence.one_hot_encode([peak_seq])[0], seqlet_onehot):
                         raise ValueError(f"Seqlet {seqlet_idx} of {motif_id} does not match its peak sequence.")
 
-                    score_contrib, score_match, _ = interpret.cwm_similarity(
+                    score_contrib, score_match, _ = motif.cwm_similarity(
                         seqlet_onehot, seqlet_contrib, cwms[motif_id], revcomp=False,
                     )
                     seqlet_rows.append((

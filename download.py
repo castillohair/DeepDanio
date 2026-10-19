@@ -2,8 +2,8 @@
 Download data, pretrained model weights, and precomputed pipeline results.
 
 Each group of files is downloaded after confirmation, and skipped if already
-present. Motif results are distributed as archives of the motifs directory,
-which are extracted into the data directory and then deleted.
+present. Motif results are distributed as archives, which are extracted into
+the data directory and then deleted.
 
 """
 import tarfile
@@ -70,7 +70,9 @@ ARCHIVES = [
     (
         "motif matches (150 MB)",
         'motif_matches.tar.gz',
-        LAST_MOTIFS_DIR / definitions.MOTIF_MATCHES_NAME,
+        definitions.MOTIF_MATCHES_DIR / definitions.MOTIF_MATCHES_NAME.format(
+            cell_state_idx=len(definitions.CELL_STATES) - 1
+        ),
     ),
 ]
 
