@@ -20,6 +20,6 @@ wheels/
 !/data/**/
 !/data/processed/chr_splits.json
 
-# Analysis outputs
-/analysis/**/*.h5
-/analysis/**/results/
+# Analysis notebook outputs
+/interpretation/04_motif_contributions/*.h5
+/interpretation/04_motif_contributions/results/

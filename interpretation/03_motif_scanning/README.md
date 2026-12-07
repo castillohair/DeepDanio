@@ -1,6 +1,6 @@
 # Motif scanning
 
-`scan_motifs.py` finds matches to the discovered motifs in the selected peaks of each cell state. It requires the processed training data, the selected peaks and contributions from [`04_contributions`](../04_contributions/), and the motifs, seqlets, motif clusters, and cluster names from [`05_motif_discovery`](../05_motif_discovery/).
+`scan_motifs.py` finds matches to the discovered motifs in the selected peaks of each cell state. It requires the processed training data, the selected peaks and contributions from [`01_contributions`](../01_contributions/), and the motifs, seqlets, motif clusters, and cluster names from [`02_motif_discovery`](../02_motif_discovery/).
 
 ## Outputs
 
@@ -18,7 +18,7 @@ usage: scan_motifs.py [-h] --cell-state CELL_STATE [--motifs-dir MOTIFS_DIR]
 Scans the selected peaks of one cell state, given by name or index, for matches to each of the cell state's motifs, using the actual contributions in that cell state. For example, for adaxial cells (6-somite):
 
 ```shell
-python pipeline/06_motif_scanning/scan_motifs.py --cell-state 91
+python interpretation/03_motif_scanning/scan_motifs.py --cell-state 91
 ```
 
 A match requires a CWM similarity of at least the 0.2 quantile of the motif's seqlets, a total absolute contribution of at least the minimum of the motif's seqlets, and a mean PWM probability of at least 0.25.

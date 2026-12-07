@@ -17,7 +17,7 @@ usage: train.py [-h] [--data-split-idx DATA_SPLIT_IDX] [--n-rounds N_ROUNDS]
 Models were trained with two rounds (the default) on chromosome splits 0, 1, and 2. For split 0:
 
 ```shell
-python pipeline/02_training/train.py --data-split-idx 0
+python model/02_training/train.py --data-split-idx 0
 ```
 
 This produces `data/models/deepdanio/deepdanio_split_0.h5`. Existing models are not overwritten.

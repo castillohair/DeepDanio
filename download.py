@@ -1,5 +1,5 @@
 """
-Download data, pretrained model weights, and precomputed pipeline results.
+Download data, pretrained model weights, and precomputed results.
 
 Each group of files is downloaded after confirmation, and skipped if already
 present. Motif results are distributed as archives, which are extracted into

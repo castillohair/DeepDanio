@@ -15,7 +15,7 @@ The processed training data, raw scATAC-seq data, and reference genome can be do
 ## Running
 
 ```shell
-python pipeline/01_data_processing/process.py
+python model/01_data_processing/process.py
 ```
 
 This requires the raw scATAC-seq data and the reference genome, and runs on CPU. Negative regions are sampled with a fixed random seed, so rerunning the script should reproduce the released data.

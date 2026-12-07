@@ -6,7 +6,7 @@ This step discovers motifs from the contribution scores of cell state-specific p
 2. Motif clustering: the top 10 motifs of each cell state by number of seqlets are clustered across cell states by PWM similarity.
 3. Motif cluster naming: performed manually, by similarity to known transcription factor motifs.
 
-It requires the processed training data, and the selected peaks and hypothetical contributions from [`04_contributions`](../04_contributions/).
+It requires the processed training data, and the selected peaks and hypothetical contributions from [`01_contributions`](../01_contributions/).
 
 ## Outputs
 
@@ -31,7 +31,7 @@ usage: find_motifs.py [-h] --cell-state CELL_STATE [--motifs-dir MOTIFS_DIR]
 Runs TF-MoDISco on one cell state, given by name or index, and extracts trimmed motifs and seqlets. For example, for adaxial cells (6-somite):
 
 ```shell
-python pipeline/05_motif_discovery/find_motifs.py --cell-state 91
+python interpretation/02_motif_discovery/find_motifs.py --cell-state 91
 ```
 
 This requires the selected peaks. TF-MoDISco is skipped if `modisco_results.h5` is already present in the cell state's folder. Otherwise, it also requires the cell state's hypothetical contributions, which only need to include the cell state's own selected peaks (`compute_contributions.py --cell-state-peaks-only`).
@@ -75,7 +75,7 @@ BiocManager::install(c("universalmotif", "ComplexHeatmap"))
 Depending on the Linux environment, some R packages may require the following system libraries to compile: libcurl, OpenSSL, libuv, fontconfig, FreeType, HarfBuzz, FriBidi, and libpng. On Ubuntu, [Posit Package Manager](https://packagemanager.posit.co/) provides precompiled R packages, which install much faster. Then run:
 
 ```shell
-python pipeline/05_motif_discovery/cluster_motifs.py --matrix-clustering path/to/matrix-clustering_stand-alone/matrix-clustering.R
+python interpretation/02_motif_discovery/cluster_motifs.py --matrix-clustering path/to/matrix-clustering_stand-alone/matrix-clustering.R
 ```
 
 matrix-clustering must be run with one thread (the default `--n-threads 1`), as it fails with more threads with current R package versions. It takes about 15 minutes. Without `--matrix-clustering`, the script writes the matrix-clustering inputs and prints the command to run it, so that clustering can be done on another machine. Once the results are copied to `data/motifs/clustering/`, rerunning the script processes them.

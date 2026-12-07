@@ -97,26 +97,27 @@ See [`examples/compute_contributions_and_motifs.ipynb`](./examples/compute_contr
 
 DeepDanio is a dilated residual convolutional network. Data are split by chromosome into 10 groups with similar numbers of peaks. In split *i*, group *i* is used for testing and group *i* + 1 for validation. We provide models trained on splits 0, 1, and 2, whose test chromosomes do not overlap. We recommend using the ensemble of all three models for general predictions, and individual models when evaluating on native sequences from their test chromosomes.
 
-### Pipeline and analyses
+### Model training and interpretation
 
-Computationally intensive steps are in [`pipeline`](./pipeline/), and are described in its [README](./pipeline/README.md). The outputs of every step can be downloaded with `download.py` instead of recomputed.
+Computationally intensive steps are run as scripts, and their results are analyzed in notebooks. The outputs of every script can be downloaded with `download.py` instead of recomputed. Steps are grouped in the following folders, each described in its README:
 
-1. Data processing ([`01_data_processing`](./pipeline/01_data_processing/)) and model training ([`02_training`](./pipeline/02_training/)).
-2. Predictions on held-out chromosomes ([`03_predictions`](./pipeline/03_predictions/)), followed by [`analysis/model_performance/analysis.ipynb`](./analysis/model_performance/analysis.ipynb) to evaluate performance per cell state and per peak.
-3. Contribution scores ([`04_contributions`](./pipeline/04_contributions/)), motif discovery ([`05_motif_discovery`](./pipeline/05_motif_discovery/)), and motif scanning ([`06_motif_scanning`](./pipeline/06_motif_scanning/)), followed by [`analysis/motif_contributions/motif_contributions.ipynb`](./analysis/motif_contributions/motif_contributions.ipynb) to analyze motif contributions along differentiation paths.
+- [`model`](./model/): data processing, model training, predictions on held-out chromosomes, and evaluation of performance per cell state and per peak.
+- [`interpretation`](./interpretation/): contribution scores, motif discovery, motif scanning, and analysis of motif contributions along differentiation paths.
+- [`design`](./design/): design of synthetic sequences accessible in a target cell state, optionally penalizing matches to a set of motifs.
 
 ## Repository layout
 
 - [`src/deepdanio`](./src/deepdanio/): Python package with code shared across the repository.
 - [`examples`](./examples/): notebooks showing how to use DeepDanio.
 - [`download.py`](./download.py): downloads data, model weights, and precomputed results.
-- [`pipeline`](./pipeline/): data processing, training, and interpretation steps.
-- [`analysis`](./analysis/): notebooks analyzing pipeline results.
+- [`model`](./model/): data processing, model training, and evaluation.
+- [`interpretation`](./interpretation/): contribution scores and motif analyses.
+- [`design`](./design/): design of synthetic sequences.
 - [`data`](./data/): downloaded and generated files. Only `processed/chr_splits.json`, with the chromosomes of each data split, is tracked in git.
 
 ## Requirements
 
-- **Hardware**: Model training and contribution scores at scale require an NVIDIA GPU. Motif discovery runs on CPU, and motif clustering requires R (see [`pipeline/05_motif_discovery`](./pipeline/05_motif_discovery/)).
+- **Hardware**: Model training and contribution scores at scale require an NVIDIA GPU. Motif discovery runs on CPU, and motif clustering requires R (see [`interpretation/02_motif_discovery`](./interpretation/02_motif_discovery/)).
 - **OS**: Tested on macOS (Apple Silicon) and Linux. On Linux x86_64, the CUDA runtime required by TensorFlow is installed as a Python dependency, so only the NVIDIA driver is needed on the host.
 - **Python**: 3.11. Dependencies are declared in `pyproject.toml` and pinned in `uv.lock`. Notable ones:
   - `tensorflow` 2.14 with Keras 2. Versions 2.16 and later default to Keras 3, which may not work with this repository.

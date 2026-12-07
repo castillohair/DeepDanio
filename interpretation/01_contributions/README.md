@@ -5,7 +5,7 @@ This step computes contribution scores of cell state-specific peaks:
 1. Peak selection: the top 10,000 cell state-specific peaks of each of the 95 cell states are selected (162,262 unique peaks).
 2. Contribution scores: contributions of each base to the predicted accessibility of each cell state are computed with DeepSHAP on all selected peaks in all cell states, on the ensemble of the models trained on splits 0, 1, and 2, using dinucleotide-shuffled reference sequences.
 
-It requires the processed training data, the pretrained model weights, and the ensemble predictions of all peaks from [`03_predictions`](../03_predictions/).
+It requires the processed training data, the pretrained model weights, and the ensemble predictions of all peaks from [`model/03_predictions`](../../model/03_predictions/).
 
 ## Outputs
 
@@ -33,7 +33,7 @@ Scripts are run in the following order. Computing all contributions takes about 
 ### Peak selection
 
 ```shell
-python pipeline/04_contributions/select_peaks.py
+python interpretation/01_contributions/select_peaks.py
 ```
 
 Peaks whose ensemble predictions have a mean squared error of 0.125 or more against measured accessibility are discarded. In each cell state, the remaining peaks are ranked by predicted specificity, i.e. the prediction in that cell state minus the mean prediction in all others, and the top 10,000 are selected.
@@ -54,7 +54,7 @@ usage: compute_contributions.py [-h] (--cell-state CELL_STATE | --combine)
 With `--cell-state`, hypothetical contributions of all selected peaks are computed in one cell state, given by name or by index in `definitions.CELL_STATES`. For example, for adaxial cells (6-somite):
 
 ```shell
-python pipeline/04_contributions/compute_contributions.py --cell-state 91
+python interpretation/01_contributions/compute_contributions.py --cell-state 91
 ```
 
 This produces `data/contributions/hypothetical/91.h5`, with datasets `peak_id` and `contributions` with shape (162262, 500, 4). Each cell state takes about 9 hours on an NVIDIA A10G GPU, so we recommend running cell states in parallel on separate GPUs. Progress is saved every 1,000 peaks to a `.partial` file, from which interrupted runs resume.
@@ -69,7 +69,7 @@ Recomputed contributions differ from the released ones by about 1e-6 on average,
 ### Combining contributions
 
 ```shell
-python pipeline/04_contributions/compute_contributions.py --combine
+python interpretation/01_contributions/compute_contributions.py --combine
 ```
 
 This reads the hypothetical contributions of all 95 cell states, which must contain the same peaks, and writes the actual contributions to `data/contributions/contributions.h5`.

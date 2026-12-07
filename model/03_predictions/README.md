@@ -6,8 +6,8 @@
 
 Each run produces an HDF5 file with datasets `id` (sequence names or region IDs) and `pred` with shape (n_seqs, 95). Columns follow the order of `definitions.CELL_STATES`. The following can be downloaded with `download.py` in the repository root:
 
-- `data/predictions/ensemble_predictions.h5` (180 MB): ensemble predictions of all 444,653 peaks. Used to select peaks in [`04_contributions`](../04_contributions/).
-- `data/predictions/split_{i}_{val,test}.h5` (130 MB in total): predictions of each split model on the peaks and negative regions of its validation and test chromosomes. Used in [`analysis/model_performance`](../../analysis/model_performance/).
+- `data/predictions/ensemble_predictions.h5` (180 MB): ensemble predictions of all 444,653 peaks. Used to select peaks in [`interpretation/01_contributions`](../../interpretation/01_contributions/).
+- `data/predictions/split_{i}_{val,test}.h5` (130 MB in total): predictions of each split model on the peaks and negative regions of its validation and test chromosomes. Used in [`04_performance`](../04_performance/).
 
 ## Running
 
@@ -28,7 +28,7 @@ usage: predict.py [-h] --input INPUT [--splits {0,1,2} [{0,1,2} ...]] --output
 ### Ensemble predictions on all peaks
 
 ```shell
-python pipeline/03_predictions/predict.py --input all_peaks --output data/predictions/ensemble_predictions.h5
+python model/03_predictions/predict.py --input all_peaks --output data/predictions/ensemble_predictions.h5
 ```
 
 This takes about 25 minutes on an NVIDIA A10G GPU.
@@ -38,7 +38,7 @@ This takes about 25 minutes on an NVIDIA A10G GPU.
 ```shell
 for split in 0 1 2; do
     for subset in val test; do
-        python pipeline/03_predictions/predict.py --input split_${split}_${subset} --output data/predictions/split_${split}_${subset}.h5
+        python model/03_predictions/predict.py --input split_${split}_${subset} --output data/predictions/split_${split}_${subset}.h5
     done
 done
 ```

@@ -1,7 +1,7 @@
 """
 Design sequences accessible in one target cell state with Fast SeqProp.
 
-    python pipeline/07_design/design.py pipeline/07_design/configs/evl.json --cell-state 'evl(50epi)'
+    python design/design.py design/configs/evl.json --cell-state 'evl(50epi)'
 
 The config file holds everything but the target cell state, so one config can
 be run against any number of cell states:

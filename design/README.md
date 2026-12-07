@@ -2,7 +2,7 @@
 
 `design.py` designs DNA sequences predicted to be accessible in one target cell state and inaccessible in all others, using [Fast SeqProp](https://doi.org/10.1186/s12859-021-04437-5) to optimize a position probability matrix per sequence against the DeepDanio models. Matches to a set of motifs can be penalized, giving sequences that reach the same target accessibility through a different regulatory grammar.
 
-It requires the pretrained model weights from [`02_training`](../02_training/), and the trimmed motif PWMs from [`05_motif_discovery`](../05_motif_discovery/) if motifs are penalized.
+It requires the pretrained model weights from [`model/02_training`](../model/02_training/), and the trimmed motif PWMs from [`interpretation/02_motif_discovery`](../interpretation/02_motif_discovery/) if motifs are penalized.
 
 ## Outputs
 
@@ -58,7 +58,7 @@ usage: design.py [-h] --cell-state CELL_STATE [--output-dir OUTPUT_DIR] config_f
 For example, the EVL designs with the GRHL motif penalized:
 
 ```shell
-python pipeline/07_design/design.py pipeline/07_design/configs/evl_penalize_grhl.json --cell-state 'evl(50epi)'
+python design/design.py design/configs/evl_penalize_grhl.json --cell-state 'evl(50epi)'
 ```
 
 The cell state can be given by name or by index in `definitions.CELL_STATES`. The output FASTA is written once everything else is in place, and a run that finds it there does nothing, so an interrupted batch can be restarted with the same commands.
