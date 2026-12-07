@@ -427,6 +427,121 @@ def sequence_logo(
     return ax
 
 
+def sequence_logos(seqs, n_seqs=None, figsize=None):
+    """
+    Plot a sequence logo of each of several sequences, one per row.
+
+    Parameters
+    ----------
+    seqs : list of str or numpy.ndarray
+        Sequences, or nucleotide heights with shape (n_seqs, seq_length, 4).
+    n_seqs : int, optional
+        Number of sequences from the start to plot. Default is all.
+    figsize : tuple, optional
+        Figure size.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+        Figure with the plots.
+
+    """
+    if n_seqs is not None:
+        seqs = seqs[:n_seqs]
+    if figsize is None:
+        figsize = (len(seqs[0]) / 10, 0.4 * len(seqs))
+
+    fig, axes = pyplot.subplots(len(seqs), 1, figsize=figsize)
+    for seq, ax in zip(seqs, numpy.atleast_1d(axes)):
+        if isinstance(seq, str):
+            sequence_logo(seq=seq, ax=ax)
+        else:
+            sequence_logo(nt_height=seq, ax=ax)
+
+    return fig
+
+
+def sequence_bitmap(seqs, legend=True, figsize=None, ax=None):
+    """
+    Plot several sequences as a bitmap, one sequence per row and one colored
+    pixel per base.
+
+    Parameters
+    ----------
+    seqs : list of str or numpy.ndarray
+        Sequences, or one-hot encoded sequences with shape
+        (n_seqs, seq_length, 4).
+    legend : bool, optional
+        Whether to show a legend of base colors to the right of the plot.
+    figsize : tuple, optional
+        Figure size, if a new figure is created.
+    ax : matplotlib.axes.Axes, optional
+        Axes to plot on. If None, a new figure is created.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        Axes with the plot.
+
+    """
+    if isinstance(seqs[0], str):
+        seqs = sequence.one_hot_encode(seqs)
+    base_idx = numpy.argmax(seqs, axis=-1)
+
+    if ax is None:
+        if figsize is None:
+            figsize = (0.03 * base_idx.shape[1], 0.03 * base_idx.shape[0])
+        fig, ax = pyplot.subplots(figsize=figsize)
+
+    ax.imshow(
+        base_idx,
+        aspect='equal',
+        interpolation='nearest',
+        cmap=matplotlib.colors.ListedColormap([NT_COLORS[base] for base in 'ACGT']),
+        norm=matplotlib.colors.BoundaryNorm([0, 1, 2, 3, 4], 4),
+    )
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.set_xlabel('Position (nt)')
+    ax.set_ylabel('Sequence')
+
+    if legend:
+        handles = [Patch(color=color, label=base) for base, color in NT_COLORS.items()]
+        ax.legend(handles=handles, loc='upper left', bbox_to_anchor=(1.01, 1.0), frameon=False)
+
+    return ax
+
+
+def loss_curves(train_history, figsize=None):
+    """
+    Plot each loss component of a sequence design run against iteration.
+
+    Parameters
+    ----------
+    train_history : dict
+        Value of each loss component at each iteration.
+    figsize : tuple, optional
+        Figure size.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+        Figure with the plots.
+
+    """
+    if figsize is None:
+        figsize = (4 * len(train_history), 3)
+
+    fig, axes = pyplot.subplots(1, len(train_history), figsize=figsize)
+    for (loss_name, loss_vals), ax in zip(train_history.items(), numpy.atleast_1d(axes)):
+        ax.plot(loss_vals)
+        ax.set_title(loss_name.replace('_', ' ').capitalize())
+        ax.set_xlabel('Iteration')
+    fig.tight_layout()
+
+    return fig
+
+
 def motif_matches(
         match_df,
         label_col='cluster_name',

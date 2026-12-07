@@ -106,3 +106,13 @@ MOTIF_CLUSTER_NAMES_PATH = MOTIFS_DIR / 'motif_cluster_names.tsv'
 # per cell state named by cell state index
 MOTIF_MATCHES_DIR = DATA_DIR / 'motif_matches'
 MOTIF_MATCHES_NAME = '{cell_state_idx:02d}.tsv'
+
+# Sequence design
+#################
+# Designed sequences, predictions, and diagnostic plots, in one directory per
+# design run named after its configuration
+DESIGNS_DIR = DATA_DIR / 'designs'
+
+# Models ensembled to design against, and the one held back to score results
+DESIGN_SPLITS = [1, 2]
+DESIGN_VAL_SPLIT = 0

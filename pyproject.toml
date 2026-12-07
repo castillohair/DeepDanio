@@ -6,7 +6,10 @@ readme = "README.md"
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "biopython>=1.86",
+    # Reimplementation of Fast SeqProp, for sequence design
+    "core-fast-seqprop",
     "deeplift>=0.6.13.0",
+    "editdistance>=0.8.1",
     "h5py>=3.10",
     "logomaker>=0.8.7",
     "matplotlib>=3.10.8",
@@ -18,6 +21,7 @@ dependencies = [
     "scipy>=1.17.0",
     "tensorflow==2.14",
     "tensorflow-macos==2.14 ; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "tensorflow-probability==0.22.1",
     # CUDA 11.8 runtime for TensorFlow 2.14, independent of the CUDA version
     # installed on the host. Linux x86_64 only.
     "nvidia-cublas-cu11==11.11.3.6 ; platform_machine == 'x86_64' and sys_platform == 'linux'",
@@ -50,3 +54,4 @@ build-backend = "hatchling.build"
 
 [tool.uv.sources]
 shap = { git = "https://github.com/castillohair/shap", rev = "castillohair/genomics_mod" }
+core-fast-seqprop = { git = "https://github.com/castillohair/corefsp", rev = "1a6b7155b8a670999908e4f29ebe77f4726dbe5c" }

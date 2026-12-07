@@ -1,0 +1,29 @@
+{
+    "name": "evl_penalize_grhl",
+    "description": "EVL designs penalizing matches to the GRHL motif. Target cell state evl(50epi).",
+    "model_ensemble_type": "average",
+    "fsp_params": {
+        "seq_length": 500,
+        "n_seqs": 10,
+        "target_weight": 1,
+        "pwm_weight": 1,
+        "entropy_weight": 0.001,
+        "learning_rate": 0.001,
+        "n_iter_max": 2500,
+        "init_seed": 0,
+        "early_stopping": false
+    },
+    "target_loss_params": {
+        "target_weight": 1.0,
+        "non_target_weight": 1.0,
+        "non_target_reduction": "percentile",
+        "non_target_percentile": 90
+    },
+    "pwm_loss_params": {
+        "repeat_weight": 3.0,
+        "penalized_motifs": [
+            "evl(50epi):pos_patterns_pattern_1"
+        ],
+        "match_weight": 3.0
+    }
+}

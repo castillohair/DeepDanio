@@ -10,3 +10,4 @@ Steps are listed in the order they depend on each other. Scripts are run from th
 4. [`04_contributions`](./04_contributions/): selection of cell state-specific peaks, and calculation of their contribution scores (DeepSHAP) in all cell states. GPU.
 5. [`05_motif_discovery`](./05_motif_discovery/): motif discovery (TF-MoDISco) in each cell state, and motif clustering across cell states. CPU, and R for clustering.
 6. [`06_motif_scanning`](./06_motif_scanning/): matches to the discovered motifs in the selected peaks of each cell state. CPU.
+7. [`07_design`](./07_design/): design of synthetic sequences accessible in a target cell state, optionally penalizing matches to a set of motifs. GPU.
