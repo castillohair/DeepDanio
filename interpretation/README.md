@@ -7,4 +7,5 @@ Steps are listed in the order they depend on each other. Scripts are run from th
 1. [`01_contributions`](./01_contributions/): selection of cell state-specific peaks, and calculation of their contribution scores (DeepSHAP) in all cell states. GPU.
 2. [`02_motif_discovery`](./02_motif_discovery/): motif discovery (TF-MoDISco) in each cell state, and motif clustering across cell states. CPU, and R for clustering.
 3. [`03_motif_scanning`](./03_motif_scanning/): matches to the discovered motifs in the selected peaks of each cell state. CPU.
-4. [`04_motif_contributions`](./04_motif_contributions/): notebook that analyzes motif contributions along differentiation paths.
+
+[`motif_contributions.ipynb`](./motif_contributions.ipynb) analyzes motif contributions along differentiation paths.

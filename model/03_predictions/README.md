@@ -7,7 +7,7 @@
 Each run produces an HDF5 file with datasets `id` (sequence names or region IDs) and `pred` with shape (n_seqs, 95). Columns follow the order of `definitions.CELL_STATES`. The following can be downloaded with `download.py` in the repository root:
 
 - `data/predictions/ensemble_predictions.h5` (180 MB): ensemble predictions of all 444,653 peaks. Used to select peaks in [`interpretation/01_contributions`](../../interpretation/01_contributions/).
-- `data/predictions/split_{i}_{val,test}.h5` (130 MB in total): predictions of each split model on the peaks and negative regions of its validation and test chromosomes. Used in [`04_performance`](../04_performance/).
+- `data/predictions/split_{i}_{val,test}.h5` (130 MB in total): predictions of each split model on the peaks and negative regions of its validation and test chromosomes. Used in [`performance_analysis.ipynb`](../performance_analysis.ipynb).
 
 ## Running
 
