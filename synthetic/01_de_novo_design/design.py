@@ -1,7 +1,7 @@
 """
 Design sequences accessible in one target cell state with Fast SeqProp.
 
-    python design/design.py design/configs/evl.json --cell-state 'evl(50epi)'
+    python synthetic/01_de_novo_design/design.py synthetic/01_de_novo_design/configs/evl.json --cell-state 'evl(50epi)'
 
 The config file holds everything but the target cell state, so one config can
 be run against any number of cell states:
@@ -71,7 +71,7 @@ if __name__ == '__main__':
     parser.add_argument(
         '--output-dir',
         type=Path,
-        help="Output directory. Default: data/designs/{config name}.",
+        help="Output directory. Default: data/synthetic/designs/{config name}.",
     )
     args = parser.parse_args()
 
@@ -174,10 +174,11 @@ if __name__ == '__main__':
     fig.savefig(output_dir / f'{output_stem}_seqs.png')
     pyplot.close(fig)
 
-    # Sequence diversity, as distances between pairs of designs
+    # Sequence diversity, as distances between pairs of designs. The pairing
+    # is seeded, so that the same sequences always give the same plot.
     fig, axes = pyplot.subplots(1, 2, figsize=(7, 3.5))
     for ax, distances, label, ylim in [
-        (axes[0], sequence.paired_edit_distances(seqs), 'Edit distance / nucleotide', (0, 1)),
+        (axes[0], sequence.paired_edit_distances(seqs, random_seed=0), 'Edit distance / nucleotide', (0, 1)),
         (axes[1], sequence.min_nmer_distances(seqs, nmer=4), 'Minimum 4-mer distance', (0, 0.25)),
     ]:
         ax.violinplot(distances)
@@ -192,12 +193,12 @@ if __name__ == '__main__':
     cell_state_colors = {c: 'lightgray' for c in definitions.CELL_STATES}
     cell_state_colors[cell_state] = 'tab:red'
     for model_name, label in [('design', 'Design model'), ('val', 'Validation model')]:
-        ax = plot.bar(
+        ax = plot.box(
             preds_df[model_name][definitions.CELL_STATES].values,
             cell_state_colors=cell_state_colors,
         )
         ax.set_ylabel(f'$log_{{10}}$ accessibility prediction\n{label}')
-        ax.figure.savefig(output_dir / f'{output_stem}_preds_{model_name}_bar.png')
+        ax.figure.savefig(output_dir / f'{output_stem}_preds_{model_name}_box.png')
         pyplot.close(ax.figure)
 
         ax = plot.trajectory(

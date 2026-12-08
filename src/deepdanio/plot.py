@@ -6,6 +6,7 @@ from matplotlib import pyplot
 from matplotlib.cm import ScalarMappable
 from matplotlib.collections import LineCollection
 from matplotlib.colors import LinearSegmentedColormap, Normalize
+from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from matplotlib.transforms import offset_copy
 from scipy.interpolate import CubicSpline
@@ -41,6 +42,139 @@ LINEAGE_LABELS = {
     'evl': 'EVL',
     'other': 'Other',
 }
+
+
+def _cell_state_positions(cell_states, cell_state_colors, figsize, ax):
+    """
+    Position one cell state after another, with a gap between stages.
+
+    Parameters
+    ----------
+    cell_states : list of str or None
+        Cell states to position, ordered by stage. None is all cell states in
+        model output order.
+    cell_state_colors : dict or None
+        Color of each cell state. None is the color of its lineage.
+    figsize : tuple or None
+        Figure size, if a new figure is created.
+    ax : matplotlib.axes.Axes or None
+        Axes to plot on. If None, a new figure is created.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        Axes to plot on.
+    dict
+        Positions, colors, and labels needed to draw and annotate the plot.
+
+    """
+    if cell_states is None:
+        cell_states = definitions.CELL_STATES
+    metadata = definitions.CELL_STATE_METADATA.loc[cell_states]
+    lineage_colors_used = cell_state_colors is None
+    if lineage_colors_used:
+        cell_state_colors = metadata['lineage'].map(LINEAGE_COLORS).to_dict()
+
+    # Positions, with a gap between stages
+    gap_size = 1
+    stages = metadata['stage'].values
+    is_new_stage = numpy.concatenate([[False], stages[1:] != stages[:-1]])
+    x = numpy.arange(len(cell_states)) + gap_size * numpy.cumsum(is_new_stage)
+
+    # Stage dividers and label positions
+    stage_start_idx = numpy.flatnonzero(numpy.concatenate([[True], is_new_stage[1:]]))
+    x_divs = numpy.concatenate([x[stage_start_idx] - (gap_size + 1) / 2, [x[-1] + (gap_size + 1) / 2]])
+    stage_labels_x = (x_divs[:-1] + x_divs[1:]) / 2
+    stage_labels = stages[stage_start_idx]
+
+    if ax is None:
+        if figsize is None:
+            figsize = (len(cell_states) / 64 * 10, 4)
+        fig, ax = pyplot.subplots(figsize=figsize)
+
+    layout = {
+        'x': x,
+        'colors': [cell_state_colors.get(c, LINEAGE_COLORS['other']) for c in cell_states],
+        'metadata': metadata,
+        'x_divs': x_divs,
+        'stage_labels': stage_labels,
+        'stage_labels_x': stage_labels_x,
+        'lineage_colors_used': lineage_colors_used,
+    }
+    return ax, layout
+
+
+def _cell_state_annotations(ax, layout, ylim, stage_title_fontsize, stage_title_y_offset, legend):
+    """
+    Label the cell states and the stages, and separate the stages.
+
+    Stage labels that would overlap the previous label are moved up to a
+    higher row. Overlaps are evaluated with the axes size at the time of
+    plotting.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        Axes with the plot.
+    layout : dict
+        Positions, colors, and labels of the cell states and stages.
+    ylim : tuple or None
+        Y axis limits.
+    stage_title_fontsize : str or float
+        Font size of stage labels.
+    stage_title_y_offset : float
+        Vertical offset of stage labels above the plot, as a fraction of the
+        axes height.
+    legend : bool
+        Whether to show a legend of lineage colors to the right of the plot.
+        Only used with the default lineage colors.
+
+    """
+    metadata = layout['metadata']
+    ax.set_xticks(layout['x'])
+    ax.set_xticklabels(metadata['cell_type'], rotation=90, fontsize='small')
+    ax.set_xlim(layout['x_divs'][0], layout['x_divs'][-1])
+    if ylim is not None:
+        ax.set_ylim(ylim)
+
+    for x_div in layout['x_divs']:
+        ax.axvline(x_div, color='k', linestyle='--', linewidth=1)
+
+    # Stage labels, with x in data coordinates and y in axes coordinates
+    stage_texts = []
+    for stage_label, stage_label_x in zip(layout['stage_labels'], layout['stage_labels_x']):
+        stage_texts.append(ax.text(
+            stage_label_x,
+            1 + stage_title_y_offset,
+            stage_label,
+            horizontalalignment='center',
+            verticalalignment='bottom',
+            fontsize=stage_title_fontsize,
+            transform=ax.get_xaxis_transform(),
+        ))
+
+    # Move each label to the lowest row where it does not overlap the
+    # previous label in that row, measuring labels in display coordinates
+    ax.figure.canvas.draw()
+    extents = [t.get_window_extent() for t in stage_texts]
+    row_height = max(e.height for e in extents) / ax.get_window_extent().height
+    min_label_spacing = extents[0].height / 2
+    row_right_edges = []
+    for stage_text, extent in zip(stage_texts, extents):
+        row = 0
+        while row < len(row_right_edges) and extent.x0 < row_right_edges[row] + min_label_spacing:
+            row += 1
+        if row == len(row_right_edges):
+            row_right_edges.append(extent.x1)
+        else:
+            row_right_edges[row] = extent.x1
+        stage_text.set_y(1 + stage_title_y_offset + row * row_height)
+
+    # Legend with the lineages of the plotted cell states
+    if legend and layout['lineage_colors_used']:
+        lineages = [lineage for lineage in LINEAGE_COLORS if lineage in set(metadata['lineage'])]
+        handles = [Patch(color=LINEAGE_COLORS[lineage], label=LINEAGE_LABELS[lineage]) for lineage in lineages]
+        ax.legend(handles=handles, title='Lineage', loc='center left', bbox_to_anchor=(1.01, 0.5), frameon=False)
 
 
 def bar(
@@ -95,82 +229,98 @@ def bar(
         Axes with the plot.
 
     """
-    if cell_states is None:
-        cell_states = definitions.CELL_STATES
-    metadata = definitions.CELL_STATE_METADATA.loc[cell_states]
-    lineage_colors_used = cell_state_colors is None
-    if lineage_colors_used:
-        cell_state_colors = metadata['lineage'].map(LINEAGE_COLORS).to_dict()
-
-    # Bar positions, with a gap between stages
-    gap_size = 1
-    stages = metadata['stage'].values
-    is_new_stage = numpy.concatenate([[False], stages[1:] != stages[:-1]])
-    x = numpy.arange(len(cell_states)) + gap_size * numpy.cumsum(is_new_stage)
-
-    # Stage dividers and label positions
-    stage_start_idx = numpy.flatnonzero(numpy.concatenate([[True], is_new_stage[1:]]))
-    x_divs = numpy.concatenate([x[stage_start_idx] - (gap_size + 1) / 2, [x[-1] + (gap_size + 1) / 2]])
-    stage_labels_x = (x_divs[:-1] + x_divs[1:]) / 2
-    stage_labels = stages[stage_start_idx]
-
-    if ax is None:
-        if figsize is None:
-            figsize = (len(cell_states) / 64 * 10, 4)
-        fig, ax = pyplot.subplots(figsize=figsize)
+    ax, layout = _cell_state_positions(cell_states, cell_state_colors, figsize, ax)
 
     cell_state_vals = numpy.squeeze(numpy.asarray(cell_state_vals, dtype=float))
-    colors = [cell_state_colors.get(c, LINEAGE_COLORS['other']) for c in cell_states]
     if cell_state_vals.ndim == 1:
-        ax.bar(x, cell_state_vals, color=colors, width=width)
+        ax.bar(layout['x'], cell_state_vals, color=layout['colors'], width=width)
     else:
-        ax.bar(x, cell_state_vals.mean(axis=0), yerr=cell_state_vals.std(axis=0), color=colors, width=width)
+        ax.bar(
+            layout['x'],
+            cell_state_vals.mean(axis=0),
+            yerr=cell_state_vals.std(axis=0),
+            color=layout['colors'],
+            width=width,
+        )
 
-    ax.set_xticks(x)
-    ax.set_xticklabels(metadata['cell_type'], rotation=90, fontsize='small')
-    ax.set_xlim(x_divs[0], x_divs[-1])
-    if ylim is not None:
-        ax.set_ylim(ylim)
+    _cell_state_annotations(ax, layout, ylim, stage_title_fontsize, stage_title_y_offset, legend)
+    return ax
 
-    for x_div in x_divs:
-        ax.axvline(x_div, color='k', linestyle='--', linewidth=1)
 
-    # Stage labels, with x in data coordinates and y in axes coordinates
-    stage_texts = []
-    for stage_label, stage_label_x in zip(stage_labels, stage_labels_x):
-        stage_texts.append(ax.text(
-            stage_label_x,
-            1 + stage_title_y_offset,
-            stage_label,
-            horizontalalignment='center',
-            verticalalignment='bottom',
-            fontsize=stage_title_fontsize,
-            transform=ax.get_xaxis_transform(),
-        ))
+def box(
+        cell_state_vals,
+        cell_states=None,
+        cell_state_colors=None,
+        width=0.8,
+        stage_title_fontsize='small',
+        stage_title_y_offset=0.02,
+        ylim=None,
+        legend=True,
+        figsize=None,
+        ax=None,
+    ):
+    """
+    Box plot of values across cell states, grouped by stage.
 
-    # Move each label to the lowest row where it does not overlap the
-    # previous label in that row, measuring labels in display coordinates
-    ax.figure.canvas.draw()
-    extents = [t.get_window_extent() for t in stage_texts]
-    row_height = max(e.height for e in extents) / ax.get_window_extent().height
-    min_label_spacing = extents[0].height / 2
-    row_right_edges = []
-    for stage_text, extent in zip(stage_texts, extents):
-        row = 0
-        while row < len(row_right_edges) and extent.x0 < row_right_edges[row] + min_label_spacing:
-            row += 1
-        if row == len(row_right_edges):
-            row_right_edges.append(extent.x1)
-        else:
-            row_right_edges[row] = extent.x1
-        stage_text.set_y(1 + stage_title_y_offset + row * row_height)
+    One box per cell state shows the median and the quartiles of the samples,
+    with whiskers reaching the furthest sample within 1.5 interquartile ranges
+    and the rest drawn as points. Stages are separated by dashed lines and
+    labeled above the plot. Labels that would overlap the previous label are
+    moved up to a higher row. Overlaps are evaluated with the axes size at the
+    time of plotting.
 
-    # Legend with the lineages of the plotted cell states
-    if legend and lineage_colors_used:
-        lineages = [lineage for lineage in LINEAGE_COLORS if lineage in set(metadata['lineage'])]
-        handles = [Patch(color=LINEAGE_COLORS[lineage], label=LINEAGE_LABELS[lineage]) for lineage in lineages]
-        ax.legend(handles=handles, title='Lineage', loc='center left', bbox_to_anchor=(1.01, 0.5), frameon=False)
+    Parameters
+    ----------
+    cell_state_vals : array-like
+        Values with shape (n_samples, n_cell_states).
+    cell_states : list of str, optional
+        Cell states corresponding to the values, ordered by stage. Default is
+        all cell states in model output order.
+    cell_state_colors : dict, optional
+        Box color of each cell state. Default is the color of its lineage.
+    width : float, optional
+        Box width.
+    stage_title_fontsize : str or float, optional
+        Font size of stage labels.
+    stage_title_y_offset : float, optional
+        Vertical offset of stage labels above the plot, as a fraction of the
+        axes height. Labels stay above the plot if y limits change later.
+    ylim : tuple, optional
+        Y axis limits.
+    legend : bool, optional
+        Whether to show a legend of lineage colors to the right of the plot.
+        Only used with the default lineage colors.
+    figsize : tuple, optional
+        Figure size, if a new figure is created.
+    ax : matplotlib.axes.Axes, optional
+        Axes to plot on. If None, a new figure is created.
 
+    Returns
+    -------
+    matplotlib.axes.Axes
+        Axes with the plot.
+
+    """
+    ax, layout = _cell_state_positions(cell_states, cell_state_colors, figsize, ax)
+
+    cell_state_vals = numpy.asarray(cell_state_vals, dtype=float)
+    if cell_state_vals.ndim != 2:
+        raise ValueError("cell_state_vals must have shape (n_samples, n_cell_states).")
+
+    # Ticks are set with the cell state names below, so boxplot must not touch
+    # them. The median is drawn in black, like the rest of the box.
+    boxes = ax.boxplot(
+        cell_state_vals,
+        positions=layout['x'],
+        widths=width,
+        patch_artist=True,
+        manage_ticks=False,
+        medianprops={'color': 'k'},
+    )
+    for patch, color in zip(boxes['boxes'], layout['colors']):
+        patch.set_facecolor(color)
+
+    _cell_state_annotations(ax, layout, ylim, stage_title_fontsize, stage_title_y_offset, legend)
     return ax
 
 
@@ -735,7 +885,8 @@ def contribution_logos(
 
     for ax, cell_state, cell_state_nt_height in zip(contrib_axes, cell_states, nt_heights):
         sequence_logo(nt_height=cell_state_nt_height, first_position=start, ax=ax)
-        ax.spines['left'].set_visible(True)
+        for spine in ax.spines.values():
+            spine.set_visible(True)
         if ylabel_orientation == 'horizontal':
             ax.set_ylabel(cell_state, rotation=0, ha='right', va='center')
         else:
@@ -784,6 +935,9 @@ def contribution_lines(
         match_label_col='cluster_name',
         match_fontsize=6,
         match_level_height=0.25,
+        marked_positions=None,
+        mark_height=0.12,
+        mark_label='Marked positions',
         start=None,
         end=None,
         legend=True,
@@ -794,7 +948,8 @@ def contribution_lines(
 
     Actual contributions of all cell states are plotted as lines in a single
     axes, above the sequence logo. Motif matches can be plotted as labeled
-    brackets above the contributions.
+    brackets above the contributions, and single positions as crosses between
+    the two.
 
     Parameters
     ----------
@@ -817,6 +972,14 @@ def contribution_lines(
         Font size of match labels.
     match_level_height : float, optional
         Height in inches of each level of motif matches.
+    marked_positions : array-like, optional
+        Positions marked with a red cross in a row of their own, between the
+        motif matches and the contributions, for example the positions of
+        mutations. Default is no row of marks.
+    mark_height : float, optional
+        Height in inches of the row of marks.
+    mark_label : str, optional
+        Label of the marks in the legend.
     start, end : int, optional
         Region of the sequence to plot. Default is the whole sequence.
     legend : bool, optional
@@ -845,10 +1008,12 @@ def contribution_lines(
     elif isinstance(colors, dict):
         colors = [colors[c] for c in cell_states]
 
-    # Rows: motif matches (optional), contributions, and sequence
+    # Rows: motif matches and marks (both optional), contributions, and sequence
     if figsize is None:
-        figsize = (max(len(seq_onehot) / 40, 4), 2.5)
+        figsize = (max(len(seq_onehot) / 40, 4), 1.0)
     row_heights = [figsize[1] * 0.8, figsize[1] * 0.2]
+    if marked_positions is not None:
+        row_heights = [mark_height] + row_heights
     if match_df is not None:
         row_heights = [match_level_height] + row_heights
     fig, axes = pyplot.subplots(
@@ -864,11 +1029,32 @@ def contribution_lines(
     for cell_state, cell_state_contribs, color in zip(cell_states, contribs, colors):
         contrib_ax.plot(positions, cell_state_contribs, color=color, linewidth=1, label=cell_state)
     contrib_ax.set_ylabel('Contribution')
-    for spine in ['top', 'right', 'bottom']:
-        contrib_ax.spines[spine].set_visible(False)
     contrib_ax.tick_params(bottom=False)
     if legend:
-        contrib_ax.legend(loc='center left', bbox_to_anchor=(1.01, 0.5), frameon=False, fontsize='small')
+        handles, labels = contrib_ax.get_legend_handles_labels()
+        # The marks are drawn on their own axes, so they need an entry of their own
+        if marked_positions is not None:
+            handles.append(Line2D(
+                [], [], linestyle='none', marker='x', color='tab:red', markersize=4,
+            ))
+            labels.append(mark_label)
+        contrib_ax.legend(
+            handles, labels,
+            loc='center left', bbox_to_anchor=(1.01, 0.5), frameon=False, fontsize='small',
+        )
+
+    # Marks, in a row with no frame of its own
+    if marked_positions is not None:
+        mark_ax = axes[-3]
+        marked_positions = numpy.asarray(marked_positions, dtype=float)
+        marked_positions = marked_positions[(marked_positions >= start) & (marked_positions < end)]
+        mark_ax.scatter(marked_positions, numpy.zeros(len(marked_positions)),
+                        marker='x', color='tab:red', s=15, clip_on=False)
+        mark_ax.set_ylim(-0.5, 0.5)
+        mark_ax.set_yticks([])
+        mark_ax.tick_params(left=False, bottom=False)
+        for spine in mark_ax.spines.values():
+            spine.set_visible(False)
 
     sequence_logo(nt_height=seq_onehot, first_position=start, ax=seq_ax)
     seq_ax.set_xlim(start - 0.5, end - 0.5)

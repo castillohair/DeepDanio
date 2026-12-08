@@ -280,7 +280,9 @@ def scan_cwm(
 MATCH_QUANTILE = 0.2
 
 
-def find_matches(seqs, contribs, cell_state, seq_ids=None, motifs=None, motifs_dir=definitions.MOTIFS_DIR):
+def find_matches(
+        seqs, contribs, cell_state, seq_ids=None, motifs=None,
+        match_threshold_multiplier=1.0, motifs_dir=definitions.MOTIFS_DIR):
     """
     Find matches to the motifs of a cell state in sequences.
 
@@ -305,6 +307,10 @@ def find_matches(seqs, contribs, cell_state, seq_ids=None, motifs=None, motifs_d
         sequence positions otherwise.
     motifs : list of str, optional
         IDs of the motifs to scan. Default is all motifs of the cell state.
+    match_threshold_multiplier : float, optional
+        The CWM similarity threshold is multiplied by this value. Below one it
+        admits weaker matches, which some cell states need to find the motifs
+        that their sequences are known to carry.
     motifs_dir : str or pathlib.Path, optional
         Directory with one motif directory per cell state.
 
@@ -344,7 +350,10 @@ def find_matches(seqs, contribs, cell_state, seq_ids=None, motifs=None, motifs_d
             contribs,
             cwms[motif_id],
             pwms[motif_id],
-            match_threshold=motif_seqlets_df['cwm_match'].quantile(MATCH_QUANTILE),
+            match_threshold=(
+                motif_seqlets_df['cwm_match'].quantile(MATCH_QUANTILE)
+                * match_threshold_multiplier
+            ),
             contrib_threshold=motif_seqlets_df['cwm_contrib'].min(),
         )
         match_df.insert(0, 'motif', motif_id)
@@ -400,7 +409,11 @@ def load_matches(cell_states=None, dirpath=definitions.MOTIF_MATCHES_DIR):
 @njit
 def _keep_non_overlapping(group_ids, starts, ends, max_overlap_frac):
     """
-    Select matches greedily within groups, from matches sorted by group and decreasing score.
+    Select matches within groups, from matches sorted by group and decreasing score.
+
+    Each match is compared with every better match of its group, whether that
+    match was kept or not, so that a match is reported only where it is the
+    best of its neighborhood.
 
     Returns a boolean array indicating whether each match is kept.
     """
@@ -410,23 +423,24 @@ def _keep_non_overlapping(group_ids, starts, ends, max_overlap_frac):
         if group_ids[idx] != group_ids[group_start]:
             group_start = idx
         keep[idx] = True
-        for kept_idx in range(group_start, idx):
-            if keep[kept_idx]:
-                overlap = min(ends[idx], ends[kept_idx]) - max(starts[idx], starts[kept_idx])
-                shorter_length = min(ends[idx] - starts[idx], ends[kept_idx] - starts[kept_idx])
-                if overlap > 0 and overlap / shorter_length > max_overlap_frac:
-                    keep[idx] = False
-                    break
+        for better_idx in range(group_start, idx):
+            overlap = min(ends[idx], ends[better_idx]) - max(starts[idx], starts[better_idx])
+            shorter_length = min(ends[idx] - starts[idx], ends[better_idx] - starts[better_idx])
+            if overlap > 0 and overlap / shorter_length >= max_overlap_frac:
+                keep[idx] = False
+                break
     return keep
 
 
-def remove_overlapping_matches(match_df, by, max_overlap_frac=0.5, score_col='cwm_match'):
+def remove_overlapping_matches(
+        match_df, by, max_overlap_frac=0.5, score_col='cwm_match', score_offset=None):
     """
     Remove matches that overlap a better match.
 
     Matches are compared within groups of equal values in `by`. In each group,
-    matches are kept in order of decreasing score, unless they overlap a match
-    already kept by more than `max_overlap_frac` of the shorter match.
+    a match is kept unless it overlaps a better match by at least
+    `max_overlap_frac` of the shorter of the two, whether that better match is
+    itself kept or not.
 
     Parameters
     ----------
@@ -439,10 +453,15 @@ def remove_overlapping_matches(match_df, by, max_overlap_frac=0.5, score_col='cw
         ['peak_id', 'cluster'] to also merge matches across cell states. An
         empty list compares all matches. Missing values form their own group.
     max_overlap_frac : float, optional
-        Maximum overlap with a kept match, as a fraction of the shorter match.
-        0 removes any overlap.
+        Overlap with a better match that removes a match, as a fraction of the
+        shorter of the two. 0 removes any overlap.
     score_col : str, optional
         Column used to rank matches, higher is better.
+    score_offset : array-like, optional
+        Value added to the score of each match for ranking only, aligned with
+        the rows of `match_df`. Negative values make a match lose overlaps it
+        would otherwise win, for example to prefer a full motif over the half
+        of it that matches the same bases. Scores in the result are unchanged.
 
     Returns
     -------
@@ -456,7 +475,10 @@ def remove_overlapping_matches(match_df, by, max_overlap_frac=0.5, score_col='cw
         group_ids = numpy.zeros(len(match_df), dtype=int)
 
     # Matches sorted by group and decreasing score
-    order = numpy.lexsort((-match_df[score_col].to_numpy(), group_ids))
+    scores = match_df[score_col].to_numpy(dtype=float)
+    if score_offset is not None:
+        scores = scores + numpy.asarray(score_offset, dtype=float)
+    order = numpy.lexsort((-scores, group_ids))
     keep = numpy.zeros(len(match_df), dtype=bool)
     keep[order] = _keep_non_overlapping(
         group_ids[order],

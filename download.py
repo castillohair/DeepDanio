@@ -53,6 +53,16 @@ FILE_GROUPS = [
         "contribution scores (26 GB)",
         [(f'{download.BASE_URL}/{definitions.CONTRIBUTIONS_PATH.name}', definitions.CONTRIBUTIONS_PATH)],
     ),
+    (
+        "synthetic enhancer tables and contributions (1.5 MB)",
+        [(f'{download.BASE_URL}/{p.name}', p) for p in [
+            definitions.SYNTHETIC_SEQUENCES_PATH,
+            definitions.NATURAL_SEQUENCES_PATH,
+            definitions.SYNTHETIC_INACTIVATED_PATH,
+            definitions.NATURAL_INACTIVATED_PATH,
+            definitions.SYNTHETIC_CONTRIBUTIONS_PATH,
+        ]],
+    ),
 ]
 
 # Archives: description, name, and a file whose presence indicates that the archive was extracted
@@ -66,6 +76,11 @@ ARCHIVES = [
         "TF-MoDISco results (1.1 GB, only needed to rerun motif extraction)",
         'modisco_results.tar.gz',
         LAST_MOTIFS_DIR / definitions.MODISCO_RESULTS_NAME,
+    ),
+    (
+        "design runs (7.7 MB, only needed to inspect the designs)",
+        'synthetic_designs.tar.gz',
+        definitions.DESIGNS_DIR,
     ),
     (
         "motif matches (150 MB)",

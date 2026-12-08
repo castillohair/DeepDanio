@@ -109,10 +109,21 @@ MOTIF_MATCHES_NAME = '{cell_state_idx:02d}.tsv'
 
 # Sequence design
 #################
-# Designed sequences, predictions, and diagnostic plots, in one directory per
-# design run named after its configuration
-DESIGNS_DIR = DATA_DIR / 'designs'
-
 # Models ensembled to design against, and the one held back to score results
 DESIGN_SPLITS = [1, 2]
 DESIGN_VAL_SPLIT = 0
+
+# Synthetic enhancer analysis
+#############################
+# Natural and synthetic enhancers, every step of their inactivation, and
+# contribution scores of both sets before and after inactivation
+SYNTHETIC_DIR = DATA_DIR / 'synthetic'
+SYNTHETIC_SEQUENCES_PATH = SYNTHETIC_DIR / 'synthetic_sequences.tsv'
+NATURAL_SEQUENCES_PATH = SYNTHETIC_DIR / 'natural_sequences.tsv'
+SYNTHETIC_INACTIVATED_PATH = SYNTHETIC_DIR / 'synthetic_inactivated.tsv'
+NATURAL_INACTIVATED_PATH = SYNTHETIC_DIR / 'natural_inactivated.tsv'
+SYNTHETIC_CONTRIBUTIONS_PATH = SYNTHETIC_DIR / 'synthetic_contributions.h5'
+
+# Designed sequences, predictions, and diagnostic plots, in one directory per
+# design run named after its configuration
+DESIGNS_DIR = SYNTHETIC_DIR / 'designs'

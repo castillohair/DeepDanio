@@ -1,11 +1,12 @@
 # DeepDanio
 
-**Predict chromatin accessibility across 95 zebrafish embryonic cell states.** DeepDanio is a deep learning model trained on pseudobulk single-cell ATAC-seq data from zebrafish embryogenesis, covering cell states from the high stage to the 6-somite stage. This repository contains code associated with our [preprint](https://doi.org/10.1101/2024.08.27.609971). The list of cell states, along with their cell type, developmental stage, and lineage, can be found [here](./src/deepdanio/resources/cell_state_metadata.csv).
+DeepDanio is a deep learning model trained on pseudobulk single-cell ATAC-seq data from zebrafish embryogenesis, covering cell states from the high stage to the 6-somite stage. This repository contains code associated with our [publication](https://doi.org/10.1101/2024.08.27.609971). The list of cell states, along with their cell type, developmental stage, and lineage, can be found [here](./src/deepdanio/resources/cell_state_metadata.csv).
 
 With this repository you can:
 
 - [Predict accessibility](#predicting-accessibility) of genomic regions or custom sequences.
 - [Explore contribution scores and motifs](#contribution-scores-and-motifs) of cell state-specific peaks, or compute them for new sequences.
+- [Design synthetic enhancers](#Design-synthetic-cell-state-specific-enhancers) with cell state-specific activity.
 - [Reproduce the paper](#reproducing-the-paper): data processing, model training, evaluation, and motif analyses.
 
 ## Installation
@@ -43,9 +44,12 @@ The script asks for confirmation before downloading each group of files. What ea
 | Predict on genomic regions | model weights, reference genome |
 | Explore precomputed contributions and motifs | contribution scores (26 GB), motifs, motif matches, selected peaks, processed training data |
 | Compute contributions and motifs of new sequences | model weights, motifs |
+| Design, inactivate, and analyze synthetic enhancers | model weights, synthetic enhancer tables and contributions, processed training data, motifs |
 | Evaluate model performance | held-out predictions, raw and processed data |
 
 ## Predicting accessibility
+
+DeepDanio is an ensemble of three dilated residual convolutional networks, independently trained on different chromosome-based data splits. We recommend using the ensemble of all three models for general predictions.
 
 ```python
 from deepdanio import definitions, model, sequence
@@ -91,19 +95,25 @@ match_df = motif.find_matches(seqs, hyp_contribs, cell_state)
 
 See [`examples/compute_contributions_and_motifs.ipynb`](./examples/compute_contributions_and_motifs.ipynb) for a complete example, including plots.
 
+## Design synthetic cell state-specific enhancers
+
+Sequences predicted to be accessible in one cell state and inaccessible in others are designed with [Fast SeqProp](https://doi.org/10.1186/s12859-021-04437-5). A design run is described by a JSON configuration, which holds the sequence length, how many sequences to design at once, the iteration cap, and the weight of each loss term. In addition, a set of motifs to penalize can be specified to design sequences that achieve the same goal through a different regulatory grammar. The target cell state is provided separately as a command line argument.
+
+```shell
+python synthetic/01_de_novo_design/design.py synthetic/01_de_novo_design/configs/evl.json --cell-state 'evl(50epi)'
+```
+
+This writes the designed sequences, their predictions in all cell states, and diagnostic plots to `data/synthetic/designs/evl/`. A GPU is recommended.
+
 ## Reproducing the paper
 
-### Models
+Computationally intensive steps are run as scripts, and their results are analyzed in notebooks. The outputs of every script can be downloaded with `download.py` instead of recomputed.
 
-DeepDanio is a dilated residual convolutional network. Data are split by chromosome into 10 groups with similar numbers of peaks. In split *i*, group *i* is used for testing and group *i* + 1 for validation. We provide models trained on splits 0, 1, and 2, whose test chromosomes do not overlap. We recommend using the ensemble of all three models for general predictions, and individual models when evaluating on native sequences from their test chromosomes.
+Each of the following folders contains its own README with more information:
 
-### Model training and interpretation
-
-Computationally intensive steps are run as scripts, and their results are analyzed in notebooks. The outputs of every script can be downloaded with `download.py` instead of recomputed. Steps are grouped in the following folders, each described in its README:
-
-- [`model`](./model/): data processing, model training, predictions on held-out chromosomes, and evaluation of performance per cell state and per peak.
-- [`interpretation`](./interpretation/): contribution scores, motif discovery, motif scanning, and analysis of motif contributions along differentiation paths.
-- [`design`](./design/): design of synthetic sequences accessible in a target cell state, optionally penalizing matches to a set of motifs.
+- [`model`](./model/): model training and evaluation.
+- [`interpretation`](./interpretation/): motif discovery pipeline and analysis of motif contributions across cell states.
+- [`synthetic`](./synthetic/): enhancer analysis based on DeepDanio-designed sequences, including *de novo* sequences with cell state-specific activity and sequences with model-selected inactivating mutations.
 
 ## Repository layout
 
@@ -112,12 +122,12 @@ Computationally intensive steps are run as scripts, and their results are analyz
 - [`download.py`](./download.py): downloads data, model weights, and precomputed results.
 - [`model`](./model/): data processing, model training, and evaluation.
 - [`interpretation`](./interpretation/): contribution scores and motif analyses.
-- [`design`](./design/): design of synthetic sequences.
+- [`synthetic`](./synthetic/): design of synthetic enhancers.
 - [`data`](./data/): downloaded and generated files. Only `processed/chr_splits.json`, with the chromosomes of each data split, is tracked in git.
 
 ## Requirements
 
-- **Hardware**: Model training and contribution scores at scale require an NVIDIA GPU. Motif discovery runs on CPU, and motif clustering requires R (see [`interpretation/02_motif_discovery`](./interpretation/02_motif_discovery/)).
+- **Hardware**: Model training, contribution scores calculations, and sequence design at scale require an NVIDIA GPU. Motif discovery runs on CPU, and motif clustering requires R (see [`interpretation/02_motif_discovery`](./interpretation/02_motif_discovery/)).
 - **OS**: Tested on macOS (Apple Silicon) and Linux. On Linux x86_64, the CUDA runtime required by TensorFlow is installed as a Python dependency, so only the NVIDIA driver is needed on the host.
 - **Python**: 3.11. Dependencies are declared in `pyproject.toml` and pinned in `uv.lock`. Notable ones:
   - `tensorflow` 2.14 with Keras 2. Versions 2.16 and later default to Keras 3, which may not work with this repository.
@@ -126,4 +136,4 @@ Computationally intensive steps are run as scripts, and their results are analyz
 
 ## Citation
 
-If you use DeepDanio, please cite our [preprint](https://doi.org/10.1101/2024.08.27.609971).
+If you use DeepDanio, please cite our [publication](https://doi.org/10.1101/2024.08.27.609971).
