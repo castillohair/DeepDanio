@@ -1,0 +1,50 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the publication below."
+title: "DeepDanio"
+abstract: "Deep learning models of chromatin accessibility in zebrafish embryonic development."
+type: software
+license: MIT
+version: 0.1.0
+repository-code: "https://github.com/castillohair/DeepDanio"
+authors:
+  - given-names: Sebastian M.
+    family-names: Castillo-Hair
+    affiliation: "University of Washington"
+    orcid: "https://orcid.org/0000-0002-2384-3129"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24964105
+    description: "Data, model weights, and precomputed results"
+keywords:
+  - deep learning
+  - chromatin accessibility
+  - scATAC-seq
+  - zebrafish
+  - enhancer design
+preferred-citation:
+  type: article
+  title: "Dissecting the regulatory logic of specification and differentiation during vertebrate embryogenesis"
+  journal: "bioRxiv"
+  year: 2024
+  doi: 10.1101/2024.08.27.609971
+  url: "https://doi.org/10.1101/2024.08.27.609971"
+  authors:
+    - given-names: Jialin
+      family-names: Liu
+    - given-names: Sebastian M.
+      family-names: Castillo-Hair
+      orcid: "https://orcid.org/0000-0002-2384-3129"
+    - given-names: Lucia Y.
+      family-names: Du
+    - given-names: Yiqun
+      family-names: Wang
+    - given-names: Adam N.
+      family-names: Carte
+    - given-names: Mariona
+      family-names: Colomer-Rosell
+    - given-names: Christopher
+      family-names: Yin
+    - given-names: Georg
+      family-names: Seelig
+    - given-names: Alexander F.
+      family-names: Schier

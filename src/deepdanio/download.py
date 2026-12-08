@@ -1,8 +1,8 @@
 import shutil
 import urllib.request
 
-# TODO: replace with the actual repository (e.g. Zenodo record) once files are uploaded
-BASE_URL = 'https://example.org/deepdanio'
+# Zenodo record with data, model weights, and precomputed results (DOI: 10.5281/zenodo.24964105)
+BASE_URL = 'https://zenodo.org/records/24964105/files'
 
 
 def download_files(url_path_list):

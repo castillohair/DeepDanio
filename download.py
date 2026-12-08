@@ -68,7 +68,7 @@ FILE_GROUPS = [
 # Archives: description, name, and a file whose presence indicates that the archive was extracted
 ARCHIVES = [
     (
-        "motifs, seqlets, motif clusters, and cluster names (110 MB)",
+        "motifs, seqlets, motif clusters, and cluster names (35 MB)",
         'motifs.tar.gz',
         definitions.MOTIF_CLUSTERS_PATH,
     ),
