@@ -23,7 +23,7 @@ usage: predict.py [-h] --input INPUT [--splits {0,1,2} [{0,1,2} ...]] --output
   - `all_peaks`: all peaks in the processed training data.
 - `--splits`: splits whose models are used, averaging predictions if several. Defaults to `i` for `split_{i}_{val|test}` inputs, and to all splits otherwise.
 - `--output`: output HDF5 file.
-- `--tf32`: use TensorFloat-32 on GPUs that support it, which TensorFlow does by default. This is faster but less precise, and can slightly change the results that depend on predictions. By default, predictions use full float32 precision.
+- `--tf32`: use TensorFloat-32 on GPUs that support it. This is faster but less precise, and can slightly change the results that depend on predictions. By default, predictions use full float32 precision.
 
 ### Ensemble predictions on all peaks
 

@@ -16,7 +16,7 @@ It requires the processed training data, and the selected peaks and hypothetical
   - `00/` to `94/`: one folder per cell state, named by its index in `definitions.CELL_STATES`, with trimmed CWMs and PWMs (`cwm_trimmed.meme`, `pwm_trimmed.meme`), and a table of seqlets (`seqlets.tsv`). Motif IDs have the format `{pos/neg}_patterns_pattern_{idx}`, with patterns numbered by decreasing number of seqlets. The seqlets table has columns `motif`, `peak_id`, `start`, `end` (0-based, exclusive), `revcomp`, `cwm_contrib`, `cwm_match`, and `pwm_prob`.
   - `clustering/`: matrix-clustering inputs and results, the cluster of each motif (`motif_clusters.tsv`), and the consensus PWM of each cluster (`cluster_pwms.meme`).
   - `motif_cluster_names.tsv`: manually assigned name of each motif cluster. Names apply only to the released clustering, since rerunning matrix-clustering with different software versions or settings can change cluster numbering and membership.
-- TF-MoDISco results (1.1 GB): `modisco_results.h5` in each cell state's folder. Only needed to rerun motif extraction without TF-MoDISco.
+- TF-MoDISco results (1.1 GB): `modisco_results.h5` in each cell state's folder.
 
 ## Running
 
@@ -38,8 +38,6 @@ This requires the selected peaks. TF-MoDISco is skipped if `modisco_results.h5` 
 
 TF-MoDISco takes 30 to 60 minutes per cell state with 4 threads on an Intel Xeon Platinum CPU, and needs about 2 GB of memory. Motif extraction runs on a single CPU core and takes a few minutes. Cell states are independent, so we recommend processing them in parallel.
 
-Rerunning the script reproduces the released results.
-
 ### Motif clustering
 
 ```
@@ -51,7 +49,7 @@ usage: cluster_motifs.py [-h] [--motifs-dir MOTIFS_DIR]
 
 Selects the top 10 motifs of each cell state and clusters them with [matrix-clustering](https://github.com/jaimicore/matrix-clustering_stand-alone) from RSAT, using complete linkage and a normalized correlation threshold of 0.55. Results are saved in `data/motifs/clustering/`.
 
-matrix-clustering requires R. The released clustering can be reproduced exactly with R 4.5.3 and matrix-clustering commit `a749c3f`; commits before February 22, 2024 give different clusters. To install it:
+matrix-clustering requires R. The released clustering can be reproduced exactly with R 4.5.3 and matrix-clustering commit `a749c3f`. To install it:
 
 ```shell
 git clone https://github.com/jaimicore/matrix-clustering_stand-alone

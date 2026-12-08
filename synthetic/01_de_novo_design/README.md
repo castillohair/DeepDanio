@@ -1,6 +1,6 @@
-# *de novo* sequence design
+# *De novo* sequence design
 
-`design.py` designs DNA sequences predicted to be accessible in one target cell state and inaccessible in all others. Matches to a set of motifs can be penalized, giving sequences that reach the same target accessibility through a different regulatory grammar. Uses [Fast SeqProp](https://doi.org/10.1186/s12859-021-04437-5), an ensemble of two DeepDanio models as a design oracle, and a third separate DeepDanio model to generate new "validation" predictions afterwards.
+`design.py` designs DNA sequences predicted to be accessible in one target cell state and inaccessible in all others. Matches to a set of motifs can be penalized, giving sequences that reach the same target accessibility through a different regulatory grammar. Uses [Fast SeqProp](https://doi.org/10.1186/s12859-021-04437-5) and an ensemble of DeepDanio splits 1 and 2 as a design oracle, with DeepDanio split 0 held back and used to generate new "validation" predictions afterwards.
 
 It requires the pretrained model weights from [`model/02_training`](../../model/02_training/), and the trimmed motif PWMs from [`interpretation/02_motif_discovery`](../../interpretation/02_motif_discovery/) if motifs are penalized.
 
@@ -9,7 +9,7 @@ It requires the pretrained model weights from [`model/02_training`](../../model/
 Each run writes the following to `data/synthetic/designs/{config name}/`, named `{cell_state_idx}_{cell_state}_*`:
 
 - `_seqs.fasta`: the designed sequences.
-- `_preds_design.csv.gz`, `_preds_val.csv.gz`: predictions in all cell states, from the design ensemble and from the split held back from it.
+- `_preds_design.csv.gz`, `_preds_val.csv.gz`: predictions in all cell states, from the design ensemble and from the "validation" model split.
 - `_run_metadata.json`: the configuration used, plus a run ID and the target cell state.
 - `_train_history.png`: each loss component against iteration.
 - `_seqs.png`, `_seq_bitmap.png`: sequence logos of up to 10 designs, and all designs as a bitmap colored by base.
@@ -76,4 +76,4 @@ python synthetic/01_de_novo_design/design.py synthetic/01_de_novo_design/configs
 python synthetic/01_de_novo_design/design.py synthetic/01_de_novo_design/configs/ysl_penalize_mxtx2.json --cell-state 'ysl(shield)'
 ```
 
-These write to `data/synthetic/designs/{config name}/`. Of the 40 designs of these four runs, 10 were chosen by hand for experimental testing and copied to `data/synthetic/synthetic_sequences.tsv`, which is used by later analysis steps. Due to small environment and hardware differences, different sequences will likely be obtained on reruns. 
+These write to `data/synthetic/designs/{config name}/`. Of the 40 designs of these four runs, 10 were chosen by hand for experimental testing and copied to `data/synthetic/synthetic_sequences.tsv`, which is used by later analysis steps. Due to small environment and hardware differences, different sequences will likely be obtained on reruns.

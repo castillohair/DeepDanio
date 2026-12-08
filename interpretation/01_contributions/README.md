@@ -3,7 +3,7 @@
 This step computes contribution scores of cell state-specific peaks:
 
 1. Peak selection: the top 10,000 cell state-specific peaks of each of the 95 cell states are selected (162,262 unique peaks).
-2. Contribution scores: contributions of each base to the predicted accessibility of each cell state are computed with DeepSHAP on all selected peaks in all cell states, on the ensemble of the models trained on splits 0, 1, and 2, using dinucleotide-shuffled reference sequences.
+2. Contribution scores: DeepSHAP computes the contributions of each base to the predicted accessibility of all selected peaks in each cell state. It uses the ensemble of the models trained on splits 0, 1, and 2, and dinucleotide-shuffled reference sequences.
 
 It requires the processed training data, the pretrained model weights, and the ensemble predictions of all peaks from [`model/03_predictions`](../../model/03_predictions/).
 
@@ -63,8 +63,6 @@ Options:
 
 - `--cell-state-peaks-only`: only compute contributions of the 10,000 peaks selected in the cell state, which takes about 35 minutes. This is enough for motif discovery.
 - `--peak-ids`: compute contributions of any peaks in the training data, listed one per line in a text file. Requires `--hypothetical-dir`, to avoid mixing these results with those of the selected peaks.
-
-Recomputed contributions differ from the released ones by about 1e-6 on average, and GPU and CPU results by about 1e-8.
 
 ### Combining contributions
 

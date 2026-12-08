@@ -1,8 +1,8 @@
 # Model
 
-Processing of the training data, training of DeepDanio, and evaluation of its performance. The outputs of each step can be downloaded with [`download.py`](../download.py) in the repository root, so rerunning them is only needed to reproduce or modify them.
+Processing of the training data, training of DeepDanio, and evaluation of its performance. The outputs of each step can be downloaded with [`download.py`](../download.py) in the repository root, so rerunning the steps below is only needed to reproduce or modify them.
 
-Steps are listed in the order they depend on each other. Scripts are run from the repository root, and save their outputs in `data/`.
+Steps are listed in the order they should be run. Scripts are run from the repository root, and save their outputs in `data/`.
 
 1. [`01_data_processing`](./01_data_processing/): training data and chromosome splits from raw scATAC-seq data. CPU.
 2. [`02_training`](./02_training/): model training on each chromosome split. GPU.

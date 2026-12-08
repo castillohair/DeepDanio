@@ -6,7 +6,7 @@ With this repository you can:
 
 - [Predict accessibility](#predicting-accessibility) of genomic regions or custom sequences.
 - [Explore contribution scores and motifs](#contribution-scores-and-motifs) of cell state-specific peaks, or compute them for new sequences.
-- [Design synthetic enhancers](#Design-synthetic-cell-state-specific-enhancers) with cell state-specific activity.
+- [Design synthetic enhancers](#designing-synthetic-cell-state-specific-enhancers) with cell state-specific activity.
 - [Reproduce the paper](#reproducing-the-paper): data processing, model training, evaluation, and motif analyses.
 
 ## Installation
@@ -42,7 +42,7 @@ The script asks for confirmation before downloading each group of files. What ea
 | --- | --- |
 | Predict on custom sequences | model weights |
 | Predict on genomic regions | model weights, reference genome |
-| Explore precomputed contributions and motifs | contribution scores (26 GB), motifs, motif matches, selected peaks, processed training data |
+| Explore precomputed contributions and motifs | contribution scores, motifs, motif matches, selected peaks, processed training data |
 | Compute contributions and motifs of new sequences | model weights, motifs |
 | Design, inactivate, and analyze synthetic enhancers | model weights, synthetic enhancer tables and contributions, processed training data, motifs |
 | Evaluate model performance | held-out predictions, raw and processed data |
@@ -95,9 +95,9 @@ match_df = motif.find_matches(seqs, hyp_contribs, cell_state)
 
 See [`examples/compute_contributions_and_motifs.ipynb`](./examples/compute_contributions_and_motifs.ipynb) for a complete example, including plots.
 
-## Design synthetic cell state-specific enhancers
+## Designing synthetic cell state-specific enhancers
 
-Sequences predicted to be accessible in one cell state and inaccessible in others are designed with [Fast SeqProp](https://doi.org/10.1186/s12859-021-04437-5). A design run is described by a JSON configuration, which holds the sequence length, how many sequences to design at once, the iteration cap, and the weight of each loss term. In addition, a set of motifs to penalize can be specified to design sequences that achieve the same goal through a different regulatory grammar. The target cell state is provided separately as a command line argument.
+Sequences predicted to be accessible in one cell state and inaccessible in others are designed with [Fast SeqProp](https://doi.org/10.1186/s12859-021-04437-5). A design run is described by a JSON configuration, which holds the sequence length, how many sequences to design at once, the iteration cap, and the weight of each loss term. In addition, a set of motifs can be penalized to design sequences that achieve the same goal through a different regulatory grammar. The target cell state is provided separately as a command line argument.
 
 ```shell
 python synthetic/01_de_novo_design/design.py synthetic/01_de_novo_design/configs/evl.json --cell-state 'evl(50epi)'
@@ -107,13 +107,7 @@ This writes the designed sequences, their predictions in all cell states, and di
 
 ## Reproducing the paper
 
-Computationally intensive steps are run as scripts, and their results are analyzed in notebooks. The outputs of every script can be downloaded with `download.py` instead of recomputed.
-
-Each of the following folders contains its own README with more information:
-
-- [`model`](./model/): model training and evaluation.
-- [`interpretation`](./interpretation/): motif discovery pipeline and analysis of motif contributions across cell states.
-- [`synthetic`](./synthetic/): enhancer analysis based on DeepDanio-designed sequences, including *de novo* sequences with cell state-specific activity and sequences with model-selected inactivating mutations.
+See folders [`model`](./model/) for model training, [`interpretation`](./interpretation/) for motif discovery and analysis, and [`synthetic`](./synthetic/) for synthetic enhancer design and analysis. Each folder contains its own README with more information. Computationally intensive steps are run as scripts, and their results are analyzed in notebooks. The outputs of every script can be downloaded with `download.py` instead of recomputed.
 
 ## Repository layout
 
@@ -121,13 +115,13 @@ Each of the following folders contains its own README with more information:
 - [`examples`](./examples/): notebooks showing how to use DeepDanio.
 - [`download.py`](./download.py): downloads data, model weights, and precomputed results.
 - [`model`](./model/): data processing, model training, and evaluation.
-- [`interpretation`](./interpretation/): contribution scores and motif analyses.
-- [`synthetic`](./synthetic/): design of synthetic enhancers.
+- [`interpretation`](./interpretation/): motif discovery pipeline and analysis of motif contributions across cell states.
+- [`synthetic`](./synthetic/): enhancer analysis based on DeepDanio-designed sequences, including *de novo* sequences with cell state-specific activity and sequences with model-selected inactivating mutations.
 - [`data`](./data/): downloaded and generated files. Only `processed/chr_splits.json`, with the chromosomes of each data split, is tracked in git.
 
 ## Requirements
 
-- **Hardware**: Model training, contribution scores calculations, and sequence design at scale require an NVIDIA GPU. Motif discovery runs on CPU, and motif clustering requires R (see [`interpretation/02_motif_discovery`](./interpretation/02_motif_discovery/)).
+- **Hardware**: Model training, contribution score calculations, and sequence design at scale require an NVIDIA GPU. Motif discovery runs on CPU, and motif clustering requires R (see [`interpretation/02_motif_discovery`](./interpretation/02_motif_discovery/)).
 - **OS**: Tested on macOS (Apple Silicon) and Linux. On Linux x86_64, the CUDA runtime required by TensorFlow is installed as a Python dependency, so only the NVIDIA driver is needed on the host.
 - **Python**: 3.11. Dependencies are declared in `pyproject.toml` and pinned in `uv.lock`. Notable ones:
   - `tensorflow` 2.14 with Keras 2. Versions 2.16 and later default to Keras 3, which may not work with this repository.

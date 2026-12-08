@@ -1,6 +1,6 @@
 # Training
 
-`train.py` trains a DeepDanio model on one chromosome split, using the processed training data. Training proceeds in rounds. Each round trains until validation loss stops improving, keeping the best weights, and starts with a new optimizer.
+`train.py` trains a DeepDanio model on one chromosome split, using the processed training data. Training proceeds in rounds. Each round trains until validation loss stops improving, keeping the best weights, and restarts with a new optimizer.
 
 ## Outputs
 

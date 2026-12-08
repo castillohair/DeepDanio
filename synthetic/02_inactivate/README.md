@@ -1,6 +1,6 @@
 # Inactivating mutations
 
-`inactivate.py` adds inactivating mutations to a sequence, one base at a time. At each iteration it predicts every single-base mutant of the current sequence and keeps the mutation that most lowers the score, which is the highest prediction across all 95 cell states. A mutation therefore has to lower accessibility everywhere to be kept. It requires the pretrained model weights, and the processed training data for tables of peak IDs. A GPU is highly recommended.
+`inactivate.py` adds inactivating mutations to a sequence, one base at a time. At each iteration it predicts every single-base mutant of the current sequence and keeps the mutation that most lowers the score, which is the highest prediction across all 95 cell states. The script requires the pretrained model weights, and the processed training data for tables of peak IDs. A GPU is highly recommended.
 
 Mutations are added to a sequence until one of three things happens: the score falls below `--target-score`, no mutation lowers it further, or `--max-iter` mutations are made.
 
@@ -12,7 +12,7 @@ Each run writes one TSV file with a row per sequence per iteration, and the foll
 - `iteration`: the number of mutations made. Row 0 of a sequence is the sequence as given.
 - `position`: the base mutated at this iteration, counted from 0. Empty in row 0.
 - `sequence`: the sequence after this mutation.
-- `design_pred_*`, `val_pred_*`: predictions in all 95 cell states, from the design ensemble that selects the mutations and from the split held back from it.
+- `design_pred_*`, `val_pred_*`: predictions in all 95 cell states, from the design ensemble that selects the mutations and from the held-back "validation" model.
 
 ## Running
 
