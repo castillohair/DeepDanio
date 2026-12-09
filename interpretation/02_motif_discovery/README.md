@@ -14,7 +14,7 @@ It requires the processed training data, and the selected peaks and hypothetical
 
 - Motifs, seqlets, motif clusters, and cluster names (110 MB):
   - `00/` to `94/`: one folder per cell state, named by its index in `definitions.CELL_STATES`, with trimmed CWMs and PWMs (`cwm_trimmed.meme`, `pwm_trimmed.meme`), and a table of seqlets (`seqlets.tsv`). Motif IDs have the format `{pos/neg}_patterns_pattern_{idx}`, with patterns numbered by decreasing number of seqlets. The seqlets table has columns `motif`, `peak_id`, `start`, `end` (0-based, exclusive), `revcomp`, `cwm_contrib`, `cwm_match`, and `pwm_prob`.
-  - `clustering/`: matrix-clustering inputs and results, the cluster of each motif (`motif_clusters.tsv`), and the consensus PWM of each cluster (`cluster_pwms.meme`).
+  - `clustering/`: the cluster of each motif (`motif_clusters.tsv`), and the consensus PWM of each cluster (`cluster_pwms.meme`). The matrix-clustering inputs and full results are not included, and can be regenerated with `cluster_motifs.py`.
   - `motif_cluster_names.tsv`: manually assigned name of each motif cluster. Names apply only to the released clustering, since rerunning matrix-clustering with different software versions or settings can change cluster numbering and membership.
 - TF-MoDISco results (1.1 GB): `modisco_results.h5` in each cell state's folder.
 

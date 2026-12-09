@@ -38,9 +38,9 @@ This takes about 25 minutes on an NVIDIA A10G GPU.
 ```shell
 for split in 0 1 2; do
     for subset in val test; do
-        python model/03_predictions/predict.py --input split_${split}_${subset} --output data/predictions/split_${split}_${subset}.h5
+        python model/03_predictions/predict.py --input split_${split}_${subset} --output data/predictions/split_${split}_${subset}.h5 --tf32
     done
 done
 ```
 
-This takes about a minute per file on a GPU.
+This takes about a minute per file on a GPU. The released held-out predictions were generated with TensorFloat-32.
